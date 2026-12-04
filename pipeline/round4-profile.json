@@ -1,0 +1,27 @@
+{
+  "version": "round4-v1",
+  "snapshot": "e238eba66ce6187eac5c",
+  "recruit_type": "campus",
+  "city_code": null,
+  "direction": null,
+  "degree": "本科",
+  "student": true,
+  "fresh": true,
+  "year": 2027,
+  "experience": 0,
+  "months": null,
+  "days": null,
+  "known": [
+    "Python",
+    "算法与数据结构"
+  ],
+  "extra_candidates": [
+    "数据库基本原理"
+  ],
+  "required": "SQL",
+  "compare": [
+    "SQL",
+    "数据库基本原理"
+  ],
+  "partitions": 12
+}

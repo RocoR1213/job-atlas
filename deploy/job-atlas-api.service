@@ -1,0 +1,12 @@
+[Unit]
+Description=Job Atlas FastAPI
+After=network.target
+
+[Service]
+User=jobatlas
+WorkingDirectory=/srv/job-atlas/round5
+ExecStart=/opt/bigdata/venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8055
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

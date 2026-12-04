@@ -1,0 +1,19 @@
+{
+  "version": "round1-v1",
+  "rules": [
+    {"name": "GitHub Copilot / Copilot", "kind": "工具名", "pattern": "(?:GitHub[ 　-]*)?Co[ 　-]?pilot"},
+    {"name": "Cursor", "kind": "工具名", "pattern": "Cursor"},
+    {"name": "Windsurf", "kind": "工具名", "pattern": "Windsurf"},
+    {"name": "Claude Code", "kind": "工具名", "pattern": "Claude[ 　-]*Code"},
+    {"name": "TRAE", "kind": "工具名", "pattern": "Trae"},
+    {"name": "通义灵码", "kind": "工具名", "pattern": "通义灵码|Lingma"},
+    {"name": "文心快码", "kind": "工具名", "pattern": "文心快码|Baidu[ 　-]*Comate"},
+    {"name": "CodeBuddy", "kind": "工具名", "pattern": "Code[ 　-]*Buddy"},
+    {"name": "Codex", "kind": "工具名", "pattern": "Codex"},
+    {"name": "其他编程助手", "kind": "工具名", "pattern": "CodeWhisperer|Amazon[ 　]+Q[ 　]+Developer|Codeium|Tabnine|Aider|Devin|JetBrains[ 　]+AI[ 　]+Assistant|Gemini[ 　]+Code[ 　]+Assist"},
+    {"name": "AI 编程或辅助开发", "kind": "无品牌表述", "pattern": "(?:AI|人工智能|大模型)[ 　-]*(?:辅助|驱动|赋能)?[ 　-]*(?:编程|编码|程序设计|代码开发|软件开发)|(?:AI|人工智能)[ 　-]*辅助[ 　-]*开发|智能[ 　]*(?:编程|编码)[ 　]*(?:工具|助手)"},
+    {"name": "AI Coding / Vibe Coding", "kind": "无品牌表述", "pattern": "(?:AI|Vibe)[ 　-]*Coding|AI[ 　-]+(?:pair[ 　-]+programming|coding[ 　-]+assistant)"},
+    {"name": "用 AI 生成、审查或维护代码", "kind": "无品牌表述", "pattern": "(?:AI|人工智能|大模型)[ 　]*(?:辅助|助手|工具|模型|技术)?[ 　]*(?:来|完成|进行|实现|辅助|自动|协助)?[ 　]*(?:(?:生成|编写|编审|检查|审查|审核|评审|审阅|审计|补全|重构|优化|调试)[ 　]*(?:或|和|与|、)?[ 　]*(?:生成|编写|审查|评审|补全|优化)?[ 　]*(?:程序|代码)|代码[ 　]*(?:生成|编写|检查|审查|评审|补全|重构|优化|调试))"},
+    {"name": "代码任务使用 AI", "kind": "无品牌表述", "pattern": "(?:代码生成|代码审查|代码评审|代码补全|编程|编码)[ 　]*(?:过程中|中|时)?[ 　]*(?:使用|借助|运用|利用)[ 　]*(?:AI|人工智能|大模型)"}
+  ]
+}

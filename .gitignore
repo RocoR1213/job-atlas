@@ -1,0 +1,14 @@
+.venv/
+.tools/
+__pycache__/
+*.pyc
+web/node_modules/
+web/dist/
+
+/data/
+/报告材料/
+/api/association_data/
+*.md
+*.pdf
+*.docx
+*.pptx

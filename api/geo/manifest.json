@@ -1,0 +1,20 @@
+{
+  "version": "datav-v3-e9a8d35ec1",
+  "geo_version": "places-v1",
+  "assets": [
+    {
+      "code": "100000",
+      "file": "100000.geojson",
+      "source": "https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json",
+      "features": 35,
+      "sha256": "99adfeded5223848bbe37a0a12f8023e11ee12161c7800521c27db42fdeac275"
+    },
+    {
+      "code": "510000",
+      "file": "510000.geojson",
+      "source": "https://geo.datav.aliyun.com/areas_v3/bound/510000_full.json",
+      "features": 21,
+      "sha256": "e8e3a3820d97ca3453c18c6335703f4e4f93df95ba394a1259eebab59e7072b1"
+    }
+  ]
+}
