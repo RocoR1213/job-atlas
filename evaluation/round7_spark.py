@@ -90,6 +90,7 @@ def main():
     parser.add_argument("--executors",type=int,required=True)
     parser.add_argument("--ablation",action="store_true")
     parser.add_argument("--compare-grouped",action="store_true",help="在三类全国画像上比较逐岗与相同缺口合并计数")
+    parser.add_argument("--final",action="store_true",help="用缺口合并法测扩展性，并在消融实验中纳入该方法")
     args=parser.parse_args()
     out=args.output
     out.mkdir(parents=True,exist_ok=True)
@@ -110,14 +111,15 @@ def main():
     total=records.count()
     metrics=[]
     if args.ablation:
-        # 三次轮换顺序，各方法在第一个、第二个和第三个位置各执行一次。
+        # 轮换顺序，各方法在每个次序位置各执行一次。
         methods=["enumerate","direct","signed"]
-        for r in range(3):
+        if args.final: methods.append("grouped")
+        for r in range(len(methods)):
             for method in methods[r:]+methods[:r]:
                 _, row=measure(sc,records,pools,method,f"measure-{method}-{r+1}")
                 metrics.append(dict(**row,repeat=r+1,profile_job_rows=total))
         assert len({r["scores_sha256"] for r in metrics})==1
-        (out/"timings.json").write_text(json.dumps(dict(application=sc.applicationId,
+        (out/"timings.json").write_text(json.dumps(dict(application=sc.applicationId,input=args.data,spark=spark.version,executors=args.executors,partitions=12,
             cases_sha256=hashlib.sha256(Path("cases.json").read_bytes()).hexdigest(),runs=metrics),
             ensure_ascii=False,indent=2),encoding="utf-8")
         spark.stop()
@@ -134,7 +136,7 @@ def main():
             n=sample.count()
             for repeat in range(1,4):
                 key=f"measure-{pct}-{repeat}"
-                scores, row = measure(sc,sample,pools,"signed",key)
+                scores, row = measure(sc,sample,pools,"grouped" if args.final else "signed",key)
                 metrics.append(dict(**row,percent=pct,repeat=repeat,profile_job_rows=n))
             sample.unpersist()
     sc.setJobGroup("lists","岗位 ID 对账")

@@ -62,7 +62,7 @@ def summarize():
         history = read(f"YARN/{folder}/history.json")
         assert raw["cases_sha256"] == checksum and raw["application"] == history["application"]
         if folder == "ablation":
-            for method in ("enumerate", "direct", "signed"):
+            for method in dict.fromkeys(r["method"] for r in raw["runs"]):
                 runs = [r for r in raw["runs"] if r["method"] == method]
                 ablation[method] = stage_stats(runs, history)
             full = raw["runs"]
@@ -76,7 +76,7 @@ def summarize():
     for key in ("exact", "popular", "greedy"):
         total = sum(r["methods"][key]["test_gain"] for r in test)
         held_methods[key] = dict(gain=total, per100=100 * total / size)
-    return dict(cases_sha256=checksum, scores_sha256=digests.pop(), cases=len(audit),
+    return dict(version=cases[0]["version"], cases_sha256=checksum, scores_sha256=digests.pop(), cases=len(audit),
                 plans=sum(r["plans_scored"] for r in audit), lists=sum(r["lists_checked"] for r in audit),
                 same=dict(n=len(valid), comparison=comparisons(valid, "gain")),
                 held=dict(n=len(test), size=size, methods=held_methods, comparison=comparisons(test, "test_gain")),
@@ -93,10 +93,13 @@ def figures(summary):
                          "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#c8d2d7",
                          "axes.labelcolor": "#273b47", "xtick.color": "#405564", "ytick.color": "#405564"})
     blue, teal, gray, orange = "#285280", "#117569", "#97a7b4", "#ac4d21"
-    dest = OUT / "报告插图"
-    dest.mkdir(exist_ok=True)
+    current = "grouped" in summary["ablation"]
 
-    def save(fig, filename):
+    def save(fig, filename, appendix=False):
+        # 答辩主图与补充实验分目录保存，历史版继续使用原取材路径。
+        folder = ("报告附图" if appendix else "答辩主图") if current else "报告插图"
+        dest = OUT / folder
+        dest.mkdir(exist_ok=True)
         fig.savefig(dest / (filename + ".png"), dpi=180, bbox_inches="tight", pad_inches=.22, facecolor="white")
         plt.close(fig)
 
@@ -110,16 +113,17 @@ def figures(summary):
 
     m = summary["ablation"]
     methods = list(m)
-    labels = ["完整枚举", "首组剪枝", "剪枝＋双项校正"]
-    colors = [gray, blue, teal]
+    names = {"enumerate":"完整枚举", "direct":"首组剪枝", "signed":"双项校正", "grouped":"同缺口合并＋双项校正"}
+    labels = [names[k] for k in methods]
+    colors = [gray, blue, teal, orange][:len(methods)]
     fig, axs = plt.subplots(1, 2, figsize=(12, 4), layout="constrained")
-    fig.suptitle("同批 30 组求职条件，三种计数实现得到相同得分", fontsize=17, weight="bold")
+    fig.suptitle("同批 30 组求职条件，各种计数实现得到相同得分", fontsize=17, weight="bold")
     times = [m[k]["seconds"] for k in methods]
-    writes = [m[k]["shuffle"]["shuffleWriteBytes"] / 1024 for k in methods]
+    updates = [m[k]["updates"] for k in methods]
     bars(axs[0], times, labels, colors, max(times)*1.3, lambda x: f"{x:.3f} s")
-    bars(axs[1], writes, labels, colors, max(writes)*1.34, lambda x: f"{x:,.1f} KiB")
-    axs[0].set_xlabel("计数耗时中位数（各 3 次）")
-    axs[1].set_xlabel("Spark 计数阶段 Shuffle 写入量")
+    bars(axs[1], updates, labels, colors, max(updates)*1.4, lambda x: f"{x:,}")
+    axs[0].set_xlabel(f"计数耗时中位数（每种实现 {len(m[methods[0]]['trials'])} 次）")
+    axs[1].set_xlabel("分区计数器更新次数")
     save(fig, "01-同结果下的计数代价")
 
     same = read("同范围方案比较.json")
@@ -136,7 +140,7 @@ def figures(summary):
                 ax.bar(x, v, width=.65, color=teal)
                 ax.text(x, v+3, str(v), ha="center", fontsize=9)
         ax.set_title(name)
-        ax.set_ylim(-6, 149)
+        ax.set_ylim(-6, max(10, max(r["methods"]["popular"]["gap"] for r in same)*1.15))
         ax.set_xticks(range(10), [r["id"] for r in section], rotation=55, fontsize=9)
         ax.grid(axis="y", alpha=.18)
         ax.set_axisbelow(True)
@@ -156,7 +160,7 @@ def figures(summary):
             ax.annotate(f'{r["seconds"]:.3f}', (x, r["seconds"]), xytext=(9, 7), textcoords="offset points", color=color)
     ax.set_xlim(-.22, 2.36)
     ax.set_ylim(0, ax.get_ylim()[1]*1.1)
-    ax.set_xticks(range(3), ["25%（3,514）", "50%（7,248）", "100%（14,726）"])
+    ax.set_xticks(range(3), [f"{pct}%（{v['rows']:,}）" for pct,v in summary["scale"]["2"].items()])
     ax.set_xlabel("岗位 ID 哈希抽样比例（条件与岗位的配对数）")
     ax.set_ylabel("秒")
     ax.grid(axis="y", alpha=.2)
@@ -164,7 +168,7 @@ def figures(summary):
     save(fig, "03-执行器数量与计数耗时")
 
     fig, ax = plt.subplots(figsize=(9.5, 4.4), layout="constrained")
-    fig.suptitle("正式接口回放的第 95 百分位响应时间", fontsize=17, weight="bold")
+    fig.suptitle("本机回放四类业务接口的第 95 百分位响应时间", fontsize=17, weight="bold")
     names = list(read("HTTP时延.json")["requests"])
     for shift, mode, label, color in [(-.18,"cold","重建查询连接",blue),(.18,"warm","复用查询连接",teal)]:
         vals = [summary["http"][name+" / "+mode]["p95"] for name in names]
@@ -176,16 +180,46 @@ def figures(summary):
     ax.grid(axis="y", alpha=.17)
     ax.set_axisbelow(True)
     ax.legend()
-    save(fig, "04-四类接口的响应时间")
+    save(fig, "04-四类接口的响应时间", appendix=True)
 
     fig, axs = plt.subplots(1, 2, figsize=(11, 3.8), layout="constrained")
-    fig.suptitle("从留出企业的 226 个岗位中各遮去一项必需技能", fontsize=16, weight="bold")
+    fig.suptitle(f"从留出企业的 {read('YARN/fp/summary.json')['tested']} 个岗位中各遮去一项必需技能", fontsize=16, weight="bold")
     for ax, key, name in zip(axs, ["hit_at_3", "coverage"], ["前三项命中率", "能给出建议的比例"]):
         vals = [summary["fp"][k][key]*100 for k in ("fp", "popular")]
         bars(ax, vals, ["FP-Growth 规则","同方向热门"], [blue,teal], 122, lambda x: f"{x:.2f}%")
         ax.set_xticks([0,25,50,75,100])
         ax.set_xlabel(name+"（%）")
-    save(fig, "05-共现规则的留出企业评价")
+    save(fig, "05-共现规则的留出企业评价", appendix=True)
+    if not current:
+        return
+
+    # 用同一纵轴说明三种方案在留出企业上的实际收益。
+    held = summary["held"]
+    fig, ax = plt.subplots(figsize=(8.5,3.6), layout="constrained")
+    fig.suptitle("在训练企业选技能，在留出企业计算新增岗位", fontsize=16, weight="bold")
+    vals = [held["methods"][k]["per100"] for k in ("exact","greedy","popular")]
+    bars(ax,vals,["精确推荐","逐项贪心","同范围热门"],[blue,teal,gray],max(vals)*1.25,lambda x:f"{x:.2f}")
+    ax.set_xlabel(f"每百条可计分岗位新增覆盖数（{held['n']} 组条件，{held['size']:,} 条条件与岗位配对）")
+    save(fig,"06-推荐方案在留出企业的收益", appendix=True)
+
+    # 三类全国条件沿用早期实验预先选定的画像，使用同一岗位数坐标轴。
+    picked = {r["id"]: r for r in same}
+    rows = [picked[k] for k in ("Q01", "Q11", "Q21")]
+    fig, ax = plt.subplots(figsize=(9, 4.2), layout="constrained")
+    highest = max(row["methods"]["exact"]["gain"] for row in rows)
+    for shift, method, label, color in [(-.17,"exact","技能补足推荐",teal),(.17,"popular","同范围热门技能",gray)]:
+        vals = [r["methods"][method]["gain"] for r in rows]
+        items = ax.barh([i+shift for i in range(3)], vals, height=.28, color=color, label=label)
+        ax.bar_label(items, labels=[f"{v:,}" for v in vals], padding=6)
+    ax.set_yticks(range(3), ["全国校招 · Q01", "全国社招 · Q11", "全国实习 · Q21"])
+    ax.invert_yaxis()
+    ax.set_xlim(0, highest*1.15)
+    ax.set_xlabel("最多补两项技能后，新增满足已解析要求的岗位数")
+    ax.set_title("同样补两项技能，三类全国画像能新增多少岗位", fontsize=16, weight="bold", pad=14)
+    ax.grid(axis="x", alpha=.17)
+    ax.set_axisbelow(True)
+    ax.legend(loc="lower right")
+    save(fig,"00-三类全国画像的新增岗位")
 
 
 if __name__ == "__main__":
@@ -196,6 +230,6 @@ if __name__ == "__main__":
     (OUT / "量化指标.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     if args.figures:
         figures(summary)
-    base, final = (summary["ablation"][name] for name in ("enumerate", "signed"))
+    base, final = (summary["ablation"][name] for name in ("enumerate", list(summary["ablation"])[-1]))
     print(f'{summary["cases"]} 组 / {summary["plans"]:,} 个方案得分 / {summary["lists"]} 份名单')
-    print(f'枚举 {base["seconds"]:.3f} 秒，校正 {final["seconds"]:.3f} 秒，耗时比 {base["seconds"]/final["seconds"]:.2f} 倍')
+    print(f'枚举 {base["seconds"]:.3f} 秒，最终实现 {final["seconds"]:.3f} 秒，耗时比 {base["seconds"]/final["seconds"]:.2f} 倍')

@@ -1,12 +1,44 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, defineAsyncComponent } from 'vue'
 import { api, fmt, options, showJobs } from './state.js'
 import AssociationGraph from './AssociationGraph.vue'
+const SkillScatter = defineAsyncComponent(() => import('./SkillScatter.vue'))
 
 const report = ref(null), error = ref(''), selected = ref(null), size = ref(0), detail = ref(null)
 const pairs = computed(() => report.value?.groups.filter(g => g.skills.length === 2) || [])
 const larger = computed(() => report.value?.groups.filter(g => g.skills.length > 2) || [])
-const shown = computed(() => size.value === 2 ? pairs.value : size.value === 3 ? larger.value : report.value?.groups || [])
+const view = ref('network'), focus = ref(''), search = ref(''), order = ref('lift'), descending = ref(true)
+const pairKey = skills => [...skills].sort().join('|')
+const metrics = computed(() => {
+  const map = new Map()
+  for (const r of report.value?.rules || []) {
+    const key = pairKey([r.first,r.second])
+    if (!map.has(key)) map.set(key, {support:r.support, lift:r.lift, confidence:0, rules:[]})
+    const m = map.get(key)
+    m.confidence = Math.max(m.confidence,r.confidence)
+    m.rules.push(r)
+  }
+  return map
+})
+const clouds = computed(() => pairs.value.filter(g => metrics.value.has(pairKey(g.skills))).map(g=>({...g,...metrics.value.get(pairKey(g.skills)),group:g})))
+const metric = (g,k) => k==='support' ? g.jobs / report.value.transactions : g[k] ?? metrics.value.get(pairKey(g.skills))?.[k]
+const shown = computed(() => {
+  const groups = size.value === 2 ? pairs.value : size.value === 3 ? larger.value : report.value?.groups || []
+  return groups.filter(g => (!focus.value || g.skills.includes(focus.value)) && g.skills.some(s => s.toLowerCase().includes(search.value.trim().toLowerCase())))
+    .sort((a,b) => {
+      const av=metric(a,order.value), bv=metric(b,order.value)
+      if (av == null || bv == null) return (av == null) - (bv == null)
+      return (descending.value ? bv-av : av-bv) || b.jobs-a.jobs || name(a).localeCompare(name(b))
+    })
+})
+function sortBy(k) {
+  descending.value = order.value === k ? !descending.value : true
+  order.value=k
+}
+function focusSkill(skill) {
+  focus.value = focus.value === skill ? '' : skill
+  search.value = ''; size.value = 0
+}
 const choices = computed(() => [[0, '全部组合', report.value.groups.length], [2, '两项', pairs.value.length],
   ...(larger.value.length ? [[3, '三项及以上', larger.value.length]] : [])])
 const percent = value => (value * 100).toFixed(2) + '%'
@@ -22,18 +54,18 @@ async function load() {
   error.value = ''
   try {
     report.value = await api('/api/skill-associations?version=' + encodeURIComponent(options.value.version))
-    selected.value = report.value.groups[0]
+    selected.value = shown.value[0]
   } catch (e) { error.value = e.message }
 }
 onMounted(load)
 function select(group, reveal = false) {
   selected.value = group
-  if (!shown.value.includes(group)) size.value = 0
+  if (focus.value && !group.skills.includes(focus.value)) focus.value = ''
   if (reveal) nextTick(() => detail.value?.scrollIntoView({ block: 'nearest' }))
 }
 function changeSize(value) {
   size.value = value
-  if (!shown.value.includes(selected.value)) selected.value = shown.value[0]
+  if (shown.value.length && !shown.value.includes(selected.value)) selected.value = shown.value[0]
 }
 function openJobs() {
   // 岗位名单与挖掘作业使用同一快照、招聘类型和独立必需技能。
@@ -57,12 +89,12 @@ function openJobs() {
     <template v-else-if="selected">
       <div class="assoc-workbench">
         <section class="panel assoc-graph">
-          <div class="assoc-card-head"><div><h2>技能共现关系图</h2>
-            <p>连线越粗，共同要求这两项技能的岗位越多。</p></div>
-            <span class="line-key"><i></i>选中组合</span>
+          <div class="assoc-card-head"><h2>{{ view === 'network' ? '技能共现关系图' : '关联规则分布' }}</h2>
+            <div class="view-tabs"><button :aria-pressed="view==='network'" @click="view='network'">关系网络</button><button :aria-pressed="view==='rules'" @click="view='rules'">规则分布</button></div>
           </div>
-          <AssociationGraph :pairs="pairs" :selected="selected.skills" @choose="select" />
-          <div class="assoc-graph-foot"><span>点选连线查看技能对</span>
+          <AssociationGraph v-if="view==='network'" :pairs="pairs" :selected="selected.skills" :focus="focus" @focus="focusSkill" @choose="select" />
+          <SkillScatter v-else :items="clouds" :selected="selected.skills" rules @choose="select($event.group)" />
+          <div class="assoc-graph-foot"><span>{{ view==='network' ? '线宽 · 共现岗位数' : '每点一个技能对，点越大，最高单向置信度越高' }}</span>
             <button v-if="larger.length" class="link" @click="size = 3; select(larger[0], true)">
               查看多项组合（{{ larger.length }}） →
             </button>
@@ -100,12 +132,17 @@ function openJobs() {
               :aria-pressed="size === value" @click="changeSize(value)">{{ label }} <b>{{ count }}</b></button>
           </div>
         </div>
-        <table><thead><tr><th scope="col">技能组合</th><th scope="col">共现岗位</th><th scope="col">企业数</th><th scope="col">支持度</th></tr></thead>
+        <div class="assoc-tools"><input type="search" v-model="search" aria-label="搜索组合中的技能" placeholder="搜索技能，如 Docker" />
+          <button v-if="focus" class="chip" @click="focus=''">{{ focus }} ×</button></div>
+        <div class="table-scroll"><table><thead><tr><th scope="col">技能组合</th>
+          <th v-for="[k,title] in [['jobs','共现岗位'],['companies','企业数'],['support','支持度'],['lift','提升度'],['confidence','最高置信度']]" :key="k" scope="col" :aria-sort="order===k ? (descending?'descending':'ascending') : 'none'">
+            <button @click="sortBy(k)">{{ title }} {{ order===k ? (descending?'↓':'↑') : '↕' }}</button></th></tr></thead>
           <tbody><tr v-for="g in shown" :key="name(g)" :class="{ chosen: selected === g }">
             <th scope="row"><button :aria-pressed="selected === g" @click="select(g, true)">{{ name(g) }} <span>↗</span></button></th>
-            <td>{{ fmt(g.jobs) }}</td><td>{{ fmt(g.companies) }}</td><td>{{ support(g) }}</td>
+            <td>{{ fmt(g.jobs) }}</td><td>{{ fmt(g.companies) }}</td><td>{{ support(g) }}</td><td>{{ metric(g,'lift')?.toFixed(2) ?? '—' }}</td><td>{{ metric(g,'confidence') == null ? '—' : percent(metric(g,'confidence')) }}</td>
           </tr></tbody>
-        </table>
+        </table></div>
+        <p v-if="!shown.length" class="empty">没有符合条件的组合。</p>
       </section>
     </template>
     <p v-else class="empty">此快照没有达到展示门槛的技能组合。</p>

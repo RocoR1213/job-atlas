@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { fmt, pct, options, recruitColors, showJobs } from './state.js'
-const props = defineProps({ data: Object })
+const props = defineProps({ data: Object, area: String })
 const types = computed(() => {
   const counts = new Map()
   for (const { recruit_type, jobs } of props.data.dimensions)
@@ -20,7 +20,7 @@ const ring = computed(() => {
 </script>
 <template>
   <article>
-    <h3>招聘类型</h3>
+    <h3>{{ area }} · 招聘类型</h3>
     <div class="ring-layout">
       <div class="ring" role="img" aria-label="招聘类型占比" :style="{ background: ring }">
         <div>

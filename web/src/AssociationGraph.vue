@@ -6,8 +6,8 @@ import { TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 
 use([GraphChart, TooltipComponent, CanvasRenderer])
-const props = defineProps({ pairs: Array, selected: Array })
-const emit = defineEmits(['choose'])
+const props = defineProps({ pairs: Array, selected: Array, focus: String })
+const emit = defineEmits(['choose','focus'])
 const box = ref(null)
 let chart, observer
 
@@ -42,7 +42,7 @@ function ringLayout(names, width) {
   const columns = Math.max(2, Math.min(Math.floor(names.length / 2), 1 + Math.floor(1.64 * rx / (2 * half))))
   const right = Math.ceil((names.length - 2 * columns) / 2), left = names.length - 2 * columns - right
   return {
-    height: (right + 1) * 44 + 56,
+    height: (right + 1) * 44 + 80,
     point(i, ry) {
       if (i < columns || (i >= columns + right && i < 2 * columns + right)) {
         const top = i < columns
@@ -66,16 +66,17 @@ function draw() {
   if (!chart) {
     chart = init(el, null, { renderer: 'canvas' })
     chart.on('click', e => {
-      const pair = e.dataType === 'edge' ? e.data.pair : layout.value.adjacent.get(e.name)?.[0]
-      if (pair) emit('choose', pair)
+      if (e.dataType === 'edge') emit('choose',e.data.pair)
+      if (e.dataType === 'node') emit('focus',e.name)
     })
   }
   chart.resize()
   const height = el.clientHeight
-  const rx = width / 2 - 53, ry = height / 2 - 28
+  // 给外围弧线预留上下空间，同时保留相邻节点的行距。
+  const rx = width / 2 - 53, ry = height / 2 - 40
   const nodes = [center, ...ring].map((name, i) => {
     const angle = (i - 1) * 2 * Math.PI / ring.length - Math.PI / 2
-    const active = props.selected.includes(name)
+    const active = props.focus ? props.focus===name : props.selected.includes(name)
     const [x, y] = !i ? [0, 0] : dense ? dense.point(i - 1, ry) : [rx * Math.cos(angle), ry * Math.sin(angle)]
     return { name, x, y, symbolSize: [labelWidth(name), active ? 36 : 32],
       itemStyle: { color: active ? '#244c72' : '#eef3f5', borderColor: active ? '#244c72' : '#94a9b7', borderWidth: 1.5 },
@@ -83,9 +84,9 @@ function draw() {
   })
   const maxJobs = Math.max(...props.pairs.map(g => g.jobs))
   const links = props.pairs.map(pair => {
-    const active = pair.skills.every(s => props.selected.includes(s))
+    const active = props.focus ? pair.skills.includes(props.focus) : pair.skills.every(s => props.selected.includes(s))
     return { source: pair.skills[0], target: pair.skills[1], pair,
-      lineStyle: { width: 1 + 5 * pair.jobs / maxJobs, color: active ? '#b75c34' : '#a5b8c3', opacity: active ? 1 : 0.72 } }
+      lineStyle: { curveness: pair.skills.includes(center) ? 0 : 0.24, width: 1 + 5 * pair.jobs / maxJobs, color: active ? '#b75c34' : '#a5b8c3', opacity: active ? 1 : props.focus ? 0.23 : 0.72 } }
   })
   // 按画布实际尺寸设置坐标范围，窄屏上保留节点标签的宽度。
   const xs = nodes.map(n => n.x), ys = nodes.map(n => n.y)
@@ -102,7 +103,7 @@ function draw() {
       data: nodes, links }]
   }, true)
 }
-watch(() => [props.pairs, props.selected], draw, { flush: 'post' })
+watch(() => [props.pairs, props.selected, props.focus], draw, { flush: 'post' })
 onMounted(() => {
   observer = new ResizeObserver(draw)
   observer.observe(box.value)

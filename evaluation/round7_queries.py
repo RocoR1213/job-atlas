@@ -16,6 +16,7 @@ from round7_reference import ROOT,OUT,read,write
 
 sys.path.insert(0,str(ROOT))
 from api.main import app
+from api.personal import _profile_cache
 from api.store import catalog,skill_associations
 
 
@@ -72,7 +73,8 @@ def http_trials():
     try:
         for repeat in range(10):
             for name,(route,body) in targets.items():
-                catalog.cache_clear();skill_associations.cache_clear()
+                # 独立测试进程中同时清空画像缓存，使首笔包含建表和岗位筛选。
+                catalog.cache_clear();skill_associations.cache_clear();_profile_cache.clear()
                 req=Request(f"http://127.0.0.1:{port}/api/"+route,data=json.dumps(body).encode() if body else None,headers={"Content-Type":"application/json"})
                 for turn in range(5):
                     def fetch():

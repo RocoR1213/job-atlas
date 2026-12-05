@@ -11,6 +11,7 @@ import {
   base,
   educationLabel,
   profile,
+  profileSummary,
   regionNames,
   recruitColors,
   page,
@@ -58,7 +59,7 @@ const input = computed(() =>
         }),
         level: province.value ? 'city' : 'province',
         area: province.value || focus.value?.query.area || null,
-        compare_cities: compare.value.length ? compare.value : city.value ? [city.value] : [],
+        compare_cities: city.value ? [city.value] : compare.value,
       }
     : null,
 )
@@ -86,6 +87,12 @@ const target = computed(() => city.value ? selected.value?.query : data.value?.q
 const targetName = computed(
   () => selected.value?.name || regionNames.value[province.value] || '当前范围',
 )
+const shareLabel = computed(() => data.value?.share === 'local' ? '占当地全行业岗位'
+  : data.value?.share === 'base' ? '占当地筛选范围' : province.value || input.value?.regions?.length || input.value?.area ? '占当前范围岗位' : '占全国岗位')
+const denominatorLabel = computed(() => data.value?.share === 'local' ? '当地全行业岗位'
+  : data.value?.share === 'base' ? '当地筛选范围岗位' : shareLabel.value.slice(1))
+const cityMix = computed(() => selected.value ? { dimensions: data.value.city_mix.filter(r => r.code === city.value),
+  total: { jobs: selected.value.jobs }, query: selected.value.query } : data.value)
 const cityChoices = computed(() => [
   ...new Map(
     options.value.regions
@@ -94,8 +101,8 @@ const cityChoices = computed(() => [
   ).values(),
 ])
 const compareInput = computed(() =>
-  input.value && province.value && compare.value.length
-    ? { ...input.value, area: focus.value?.query.area || null, level: 'province' }
+  input.value && (province.value || city.value) && compare.value.length
+    ? { ...input.value, compare_cities: compare.value, area: focus.value?.query.area || null, level: 'province' }
     : null,
 )
 const { data: crossCity } = useQuery('/api/market', compareInput)
@@ -205,7 +212,7 @@ function reset() {
         >
       </div>
     </header>
-    <slot />
+    <slot :drill-label="regionNames[city || province]" :reset-region="showNation" />
     <div class="market-navigation">
       <div class="section-tabs">
         <button :class="{ on: mode === 'demand' }" @click="selectMode('demand')">招聘需求</button
@@ -221,6 +228,7 @@ function reset() {
       />
       <ChoiceGroup v-if="skills.length > 1 && !focus" v-model="all" hide-label label="技能关系"
         :items="[['all','同时要求'],['any','任一要求']]" />
+      <span v-if="mode === 'match'" class="match-summary">{{ profileSummary(focus?.query.profile || profile) || '尚未限定个人条件' }}</span>
       <a v-if="mode === 'match'" class="link end" href="#personal" @click="context.profileOpen = true">在技能补足页调整条件 ↗</a>
       <a v-else class="link end" href="#personal">比较补学方案 ↗</a>
     </div>
@@ -256,14 +264,14 @@ function reset() {
               </button>
             </div>
             <ChoiceGroup v-if="view !== 'flow'" v-model="percent" hide-label label="地图指标"
-              :items="[[false,'岗位数量'],[true,'占筛选前岗位比例']]" />
+              :items="[[false,'岗位数量'],[true,shareLabel]]" />
           </div>
         </header>
-        <div v-if="view === 'map'" class="map-wrap">
+        <div v-if="view === 'map'" class="map-wrap" :inert="loading" :aria-busy="loading">
           <GeoMap
             :rows="data?.regions"
             :total="data?.total"
-            :province="province"
+            :denominator-label="denominatorLabel" :province="province"
             :percent="percent"
             :selected="city"
             :mode="mode"
@@ -275,14 +283,14 @@ function reset() {
           <EducationFlow v-if="data?.total.jobs" :area="geography" :dimensions="data.dimensions" />
           <p v-else class="empty">{{ loading ? '正在查询岗位…' : '当前范围暂无岗位' }}</p>
         </div>
-        <div v-else class="region-table">
+        <div v-else class="region-table" :inert="loading" :aria-busy="loading">
           <table>
             <thead>
               <tr>
                 <th>地区</th>
                 <th>岗位</th>
                 <th>企业</th>
-                <th>筛选前岗位</th>
+                <th>{{ denominatorLabel }}</th>
                 <th>占比</th>
               </tr>
             </thead>
@@ -304,12 +312,12 @@ function reset() {
         <div class="map-caption">
           <span v-if="data && view !== 'flow'"
             >{{ fmt(data.unmapped) }} 个岗位缺少当前层级的可用地点。多城岗位在各城分别计数。</span
-          ><button v-if="target" class="link" @click="showJobs(target, targetName + '岗位')">
+          ><button v-if="target" :disabled="loading" class="link" @click="showJobs(target, targetName + '岗位')">
             查看岗位 →
           </button>
         </div>
       </section>
-      <aside class="city-index">
+      <aside class="city-index" :inert="loading" :aria-busy="loading">
         <header>
           <span class="dateline">城市索引</span>
           <h2>城市岗位排名</h2>
@@ -364,10 +372,10 @@ function reset() {
             加入对比 ＋
           </button>
         </div>
-        <div v-if="data" class="index-mix"><RecruitMix :data="data" /></div>
+        <div v-if="data" class="index-mix"><RecruitMix :data="cityMix" :area="selected?.name || geography" /></div>
       </aside>
     </div>
-    <section v-if="data" class="analysis-section">
+    <section v-if="data" class="analysis-section" :inert="loading" :aria-busy="loading">
       <div class="section-line">
         <h2>{{ geography }}的岗位需求结构</h2>
         <span>{{ fmt(data.total.jobs) }} 个岗位</span>
@@ -405,7 +413,7 @@ function reset() {
         </div></template
       >
       <div class="actions">
-        <button class="link" @click="toPage('ai')">查看当地 AI需求专题 ↗</button
+        <button class="link" @click="toPage('ai')">{{ city || province || input?.regions?.length || compare.length ? '查看当地 AI需求专题' : '按当前筛选查看 AI需求专题' }} ↗</button
         ><button class="link" @click="toPage('personal')">用我的条件找岗位 ↗</button>
       </div>
     </section>

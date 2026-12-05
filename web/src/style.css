@@ -556,7 +556,7 @@ nav .active {
   width: 100%;
   height: clamp(365px, 48vh, 550px);
 }
-.national .map-chart { height: clamp(425px, 59vh, 680px); }
+.national .map-chart { height: clamp(328px, calc(100vh - 442px), 530px); }
 .geo-source {
   display: flex;
   justify-content: flex-end;
@@ -908,7 +908,7 @@ nav .active {
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 10px 3px;
+  padding: 7px 3px;
   border: 2px solid transparent;
 }
 .matrix button b {
@@ -1383,4 +1383,44 @@ th {
 }
 .index-mix .ring > div {
   background: #f2f4f6;
+}
+
+/* 正在换条件时保留图表高度，上一批结果暂时不可操作。 */
+[aria-busy="true"][inert] { opacity:.62; transition:opacity .12s; }
+.market-page .atlas-title { margin-bottom:12px; }
+.match-summary { font-size:13px; max-width:42ch; }
+.sample-set, .heat-key, .assoc-tools { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; }
+.sample-set {margin:5px 0}.sample-set .link {padding:3px 0}
+.heat-key {margin:4px 0 14px;font-size:12px}.heat-key i {display:inline-block;width:12px;height:9px;margin-right:4px;border:1px solid #bdc8cc}
+.matrix .axisSelected {color:var(--blue);background:#e4edf2}.matrix button.zero b {color:#586979}
+.assoc-tools {margin:10px 16px}.assoc-tools input {padding:7px 10px;border:1px solid var(--line);max-width:100%}
+.table-scroll {overflow-x:auto}.assoc-list thead button {white-space:nowrap;background:transparent;color:inherit;border:0;font:inherit;padding:4px 0}
+.coverage header,.coverage-row {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.coverage header {margin:14px 0 9px}.coverage header span,.coverage p {font-size:13px}
+.coverage-stack,.coverage-row i {display:flex;overflow:hidden;background:#e2e7e8}
+.coverage-label {display:inline-flex;align-items:center;gap:8px}
+.coverage-label i {width:8px;height:8px;flex:none}
+.coverage-stack {height:15px}.coverage-stack button {border:0;padding:0;min-width:0;border-radius:0}
+.coverage-stack button:hover {filter:brightness(.83)}.coverage-row {font-size:13px;margin:6px 0}
+.coverage-row i {flex:1;height:10px}.coverage-row b {background:#49775e}.coverage-row .added {background:#be6c43}
+.coverage-row span {min-width:42px}.coverage-row strong {min-width:48px;text-align:right}
+.gain-mini {display:block;height:3px;background:#819daf;margin-top:4px}.chart-subhead {font-size:14px;margin:12px 0 2px}
+.form-section {grid-column:1/-1;font-size:15px;padding-top:6px;border-top:1px solid var(--line)}
+.modal > .picker { width:100%; }
+.modal > .picker > .pick { width:100%; max-width:none; }
+.origin-tag {margin-left:8px;color:#466884}
+#plan-comparison {scroll-margin-top:15px}
+@media (min-width:851px) and (max-height:900px) {
+  .market-page .filterbar {padding-top:8px;padding-bottom:8px}
+  .market-page .market-navigation {margin:8px 0}
+}
+@media (min-width:1050px) and (max-height:1000px) {
+  .content:has(.market-page) {padding-top:12px}
+  .market-page .atlas-title {margin-bottom:6px}
+  .market-page .market-navigation {margin:4px 0}
+  .map-frame:has(.national) .chart-head {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 12px}
+  .map-frame:has(.national) .crumb {grid-column:1 / -1;margin:0}
+  .map-frame:has(.national) .chart-title,.map-frame:has(.national) .chart-controls {margin:0}
+  .national .map-chart {height:clamp(290px,calc(100vh - 485px),510px)}
+  .explorer:fullscreen .national .map-chart {height:70vh}
 }

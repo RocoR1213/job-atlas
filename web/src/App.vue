@@ -37,9 +37,10 @@ function toggleType(type) {
   const next = chosen.includes(type) ? chosen.filter(t => t !== type) : [...chosen, type]
   update('types', next)
 }
-function clearFilters() {
+function clearFilters(resetRegion) {
   for (const k of ['regions', 'directions', 'types']) update(k, [])
   update('scope', '')
+  resetRegion?.()
 }
 const Associations = defineAsyncComponent(() => import('./AssociationRules.vue'))
 const views = { market: Market, ai: Ai, associations: Associations, personal: Personal }
@@ -58,6 +59,7 @@ onMounted(load)
 watch(
   page,
   () => {
+    drawer.value = null
     document.title = tabs[page.value] + ' · Job Atlas'
     window.scrollTo(0, 0)
   },
@@ -81,6 +83,7 @@ const places = computed(() => {
 const shown = computed(() =>
   page.value === 'market' ? context.market?.query || marketFilters() : filters,
 )
+const scopeChanged = computed(() => shown.value.scope && shown.value.scope !== (page.value === 'market' ? 'all' : 'cs'))
 function update(k, v) {
   changeFilters(page.value, shown.value, k, v)
   if (page.value === 'market') context.market = null
@@ -110,7 +113,7 @@ function update(k, v) {
   <main class="shell content">
     <div v-if="error" class="notice">{{ error }} <button @click="load">重试</button></div>
     <KeepAlive v-if="options"
-      ><component :is="views[page]"
+      ><component :is="views[page]" v-slot="{ drillLabel, resetRegion }"
         ><div class="filter-block">
           <div class="filterbar">
             <Picker
@@ -141,7 +144,7 @@ function update(k, v) {
               :items="scopeChoices"
               @update:model-value="update('scope', $event)" />
           </div>
-          <div v-if="chips.length || shown.scope" class="active-filters">
+          <div v-if="chips.length || scopeChanged || drillLabel" class="active-filters">
             <button
               v-for="c in chips"
               :key="c.key + c.v"
@@ -153,7 +156,8 @@ function update(k, v) {
               "
             >
               {{ c.label }} ×</button
-            ><button class="link" @click="clearFilters">重置筛选</button>
+            ><button v-if="scopeChanged" @click="update('scope', '')">{{ scopeLabels[shown.scope] }} ×</button><button v-if="drillLabel" @click="resetRegion">地图 · {{ drillLabel }} ×</button>
+            <button class="link" @click="clearFilters(resetRegion)">重置筛选</button>
           </div>
         </div></component
       ></KeepAlive

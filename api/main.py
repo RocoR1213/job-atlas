@@ -54,8 +54,12 @@ def jobs(q:Query):
     with session(q.version,q.date) as (meta,db):
         picked(db,q,meta)
         total=db.sql("select count(*) from selected").fetchone()[0]
-        items=rows(db,"""select id,title,company_name,recruit_type,directions,origin,degree_status,ai_level
-            from base semi join selected using(id) order by id limit ? offset ?""",[q.size,(q.page-1)*q.size])
+        items=rows(db,"""with page_jobs as (
+            select id,title,company_name,recruit_type,directions,origin,degree_status,ai_level
+            from base semi join selected using(id) order by id limit ? offset ?)
+            select p.*, array(select distinct coalesce(city_name,province_name) as place from geo
+                where canonical_job_id=p.id and coalesce(city_name,province_name) is not null order by place) as cities
+            from page_jobs p order by id""",[q.size,(q.page-1)*q.size])
         return dict(version=meta["version"],date=meta["date"],total=total,page=q.page,items=items)
 
 
@@ -85,11 +89,32 @@ def market(q:Query):
                    " and ".join(filters),args)
         db.execute("""create temp view stats as select b.id,b.company_id,s.id is not null hit,p.id is not null pending
                     from base b left join selected s using(id) left join pending p using(id)""")
-        metrics="""count(*) as base,count(*) filter(where not pending) as decidable,
-            count(*) filter(where pending) as pending,count(*) filter(where hit) as jobs,
-            count(distinct company_id) filter(where hit) as companies,count(*) as denominator"""
-        total=rows(db,"select "+metrics+" from stats")[0]
-        regions=rows(db,"select code,name,"+metrics+" from stats join mapped using(id) group by code,name order by jobs desc,code")
+        local_share = q.mode == "demand" and bool((q.scope or "all") != "all" or q.types or
+                                                  q.directions or q.skills or q.ai_level or q.tool)
+        metrics = """count(s.id) as base,count(*) filter(where not s.pending) as decidable,
+            count(*) filter(where s.pending) as pending,count(*) filter(where s.hit) as jobs,
+            count(distinct s.company_id) filter(where s.hit) as companies"""
+        total = rows(db, "select " + metrics + " from stats s")[0]
+        total["denominator"] = total["base"]
+        if local_share:
+            # 地区过滤同时作用于分子和分母；全行业基数包含只有省级地点的岗位。
+            population = "select count(*) from visible"
+            if args:
+                population += " semi join (select canonical_job_id id from geo where " + " and ".join(filters[1:]) + ") using(id)"
+            total["denominator"] = db.execute(population, args).fetchone()[0]
+        share = "local" if local_share else "area" if q.mode == "demand" else "base"
+
+        def region_counts(mapping, params=()):
+            if local_share:
+                source = " join visible using(id) left join stats s using(id)"
+                denominator = "count(*)"
+            else:
+                source = " join stats s using(id)"
+                denominator = str(total["base"]) if share == "area" else "count(*)"
+            return rows(db, "select code,name," + metrics + "," + denominator + " as denominator from " +
+                        mapping + source + " group by code,name order by jobs desc,code", params)
+
+        regions = region_counts("mapped")
         unmapped=db.sql("select count(*) from selected anti join mapped using(id)").fetchone()[0]
         query=replay(q,meta)
         for region in regions:region["query"]={**query,"area":region["code"]}
@@ -98,9 +123,8 @@ def market(q:Query):
         else:
             city_filter=filters.copy()
             city_filter[0]="city_code is not null"
-            cities=rows(db,"select code,name,"+metrics+" from stats join (select distinct canonical_job_id id,"
-                "city_code as code,city_name as name from geo where "+" and ".join(city_filter)+
-                ") m using(id) group by code,name order by jobs desc,code",args)
+            cities=region_counts("(select distinct canonical_job_id id,city_code as code,city_name as name from geo where " +
+                                 " and ".join(city_filter) + ") m",args)
             for city in cities: city["query"]={**query,"area":city["code"],"level":"city"}
         # 三张图与地图共用同批已选岗位，每个技能在同一岗位中只计一次。
         dimensions = rows(db, """select recruit_type, case when degree_status='最低要求'
@@ -129,7 +153,7 @@ def market(q:Query):
             found={r["code"] for r in city_context}
             city_context.extend(dict(code=c,all_jobs=0,cs=0) for c in q.compare_cities if c not in found)
         return dict(version=meta["version"],date=meta["date"],total=total,unmapped=unmapped,dimensions=dimensions,top_skills=skills,city_context=city_context,city_mix=mix,
-                    regions=regions,city_ranking=cities,query=query)
+                    regions=regions,city_ranking=cities,share=share,query=query)
 
 
 @app.post("/api/ai")
@@ -160,15 +184,34 @@ def ai(q:Query):
                 query=replay(q,meta,scope=q.scope or "cs",mode="demand",ai_level=strength,types=[t],directions=[d] if d else q.directions)
                 cells.append({**counts,"direction":d,"recruit_type":t,"query":query})
         tools=rows(db,"""select t.tool,t.role,count(distinct t.id) as jobs from ai_terms t join samples s using(id)
-                    where t.strength=s.ai_level and s.ai_level in (select unnest(?))
-                    group by t.tool,t.role order by jobs desc,t.tool""",[ai_levels(strength)])
-        evsql="""select distinct t.*,s.company_name,s.title from ai_terms t join samples s using(id)
+            where t.strength=s.ai_level and s.ai_level in (select unnest(?))
+            group by t.tool,t.role order by jobs desc,t.tool""",[ai_levels(strength)])
+        # 一个岗位对同一个工具只贡献一个色段，多种角色并列时单列。
+        tool_mix=rows(db,"""with per_job as (select t.tool,t.id,
+            case when count(distinct t.role)>1 then '多种方式' else min(t.role) end as role
+            from ai_terms t join samples s using(id) where t.strength=s.ai_level
+            and s.ai_level in (select unnest(?)) group by t.tool,t.id)
+            select tool,role,count(*) as jobs from per_job group by tool,role order by tool,role""",[ai_levels(strength)])
+        evsql="""select distinct t.*,s.company_id,s.company_name,s.title from ai_terms t join samples s using(id)
                  where s.hit and t.strength=s.ai_level"""
         params=[]
         if q.tool:evsql+=" and tool=?";params.append(q.tool)
-        samples=rows(db,evsql+' order by id,field,start,tool limit ? offset ?',params+[q.size,(q.page-1)*q.size])
-        return dict(version=meta["version"],date=meta["date"],strength=strength,total=total,cells=cells,tools=tools,
-            evidence=samples,query=replay(q,meta,scope=q.scope or "cs",mode="demand",ai_level=strength))
+        # 每家企业的同一原句展示一次，保留代表岗位和涉及岗位数。
+        samples=rows(db,"""with evidence as (""" + evsql + """), grouped as (
+            select *,count(distinct id) over w as quote_jobs,row_number() over
+              (partition by coalesce(company_id::varchar,company_name,id),quote order by id,field,start,tool) as seq
+            from evidence window w as (partition by coalesce(company_id::varchar,company_name,id),quote))
+            select * exclude(seq,company_id) from grouped where seq=1 order by id,field,start,tool
+            limit ? offset ?""",params+[q.size+1,(q.page-1)*q.size])
+        if samples:
+            evidence = db.execute("""select canonical_job_id,e.field,e.start,e.values from
+                (select canonical_job_id,evidence from jobs where canonical_job_id in (select unnest(?))) j,
+                unnest(j.evidence) t(e) where e.kind='AI'""",[[s["id"] for s in samples]]).fetchall()
+            matches = {(job,field,start):terms for job,field,start,terms in evidence}
+            for sample in samples:
+                sample["matches"] = matches.get((sample["id"],sample["field"],sample["start"]),[])
+        return dict(version=meta["version"],date=meta["date"],tool_mix=tool_mix,strength=strength,total=total,cells=cells,tools=tools,
+            evidence=samples[:q.size],has_more=len(samples)>q.size,query=replay(q,meta,scope=q.scope or "cs",mode="demand",ai_level=strength))
 
 
 @app.post("/api/recommendations")

@@ -1,4 +1,5 @@
 <script setup>
+import QuoteText from './QuoteText.vue'
 import ChoiceGroup from './ChoiceGroup.vue'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { drawer, options, api, useQuery, fmt } from './state.js'
@@ -10,7 +11,9 @@ const number = ref(1),
 const input = computed(() =>
   drawer.value?.query && !id.value ? { ...drawer.value.query, page: number.value, size: 12 } : null,
 )
-const { data, error } = useQuery('/api/jobs', input)
+const { data, error, loading } = useQuery('/api/jobs', input)
+// 切换岗位或页码后从抽屉顶部阅读。
+watch([id, number], () => { if (box.value) box.value.scrollTop = 0 }, { flush: 'post' })
 function close() {
   drawer.value = null
 }
@@ -83,7 +86,7 @@ onUnmounted(() => {
       </div>
       <p v-if="error || err" class="notice">{{ error || err }}</p>
       <div v-if="!id">
-        <div v-if="data">
+        <div v-if="data" :inert="loading" :aria-busy="loading">
           <p class="summary">
             共 <b>{{ fmt(data.total) }}</b> 个岗位
           </p>
@@ -92,7 +95,7 @@ onUnmounted(() => {
               <strong>{{ j.title || '未注明岗位名' }}</strong
               ><span
                 >{{ j.company_name }} · {{ options.types[j.recruit_type] }} ·
-                {{ j.directions.join(' / ') || '方向未定' }}</span
+                {{ j.cities.join('、') || '地点未注明' }} · {{ j.directions.join(' / ') || '方向未定' }}<small v-if="j.origin === '模型识别'" class="origin-tag">模型识别</small></span
               >
             </button>
           </div>
@@ -136,7 +139,7 @@ onUnmounted(() => {
         </div>
         <article class="quote" v-for="e in visible">
           <div class="quote-meta">{{ e.kind }} · {{ e.relation }}</div>
-          <blockquote>{{ e.quote }}</blockquote>
+          <blockquote><QuoteText :text="e.quote" :terms="e.values" /></blockquote>
           <small
             >摘自{{
               e.field === 'requirements'

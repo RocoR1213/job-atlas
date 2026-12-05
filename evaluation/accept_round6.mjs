@@ -99,7 +99,7 @@ async function maps() {
   await button('返回广东省').click()
   await button('返回全国').click()
   await waitText('.headline-number strong', '314,996')
-  await p.getByRole('group', {name:'地图指标'}).getByText('占筛选前岗位比例', {exact:true}).click()
+  await p.getByRole('group', {name:'地图指标'}).getByText('占全国岗位', {exact:true}).click()
   await waitText('.map-key', '100%')
   console.log('地图与对比', data.total.jobs, data.total.companies, cities.join(' / '))
 }
@@ -123,7 +123,7 @@ async function ai() {
 async function plans() {
   await p.goto(host + '/#personal')
   await p.locator('.start-plan').waitFor()
-  await p.getByRole('button', { name: /使用 2027 届校招样例/ }).click()
+  await p.getByRole('button', { name: '2027 届校招', exact:true }).click()
   await waitText('.plan-lead strong', '+174')
   await chooseOne('指定先学', 'SQL')
   await waitText('.plan-lead', 'Linux')
@@ -147,6 +147,7 @@ async function associations() {
   await p.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '技能共现' }).click()
   await waitText('.assoc-metrics', '7,243')
   assert.equal(await p.locator('.assoc-list tbody tr').count(), 43)
+  await button('PyTorch + Python ↗').click()
   await waitText('.assoc-detail', '60.55%')
   await waitText('.assoc-detail', '20.63%')
   await p.locator('.association-network canvas').waitFor()
@@ -174,6 +175,7 @@ async function associations() {
   await button('关闭岗位窗口').click()
   await p.setViewportSize({ width: 390, height: 844 })
   await p.reload()
+  await button('PyTorch + Python ↗').click()
   await waitText('.assoc-detail', '287')
   assert.equal(await p.locator('nav a[aria-current="page"]').innerText(), '技能共现')
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 391))
@@ -223,6 +225,7 @@ async function examples() {
 async function associationPhoto() {
   await p.goto(host + '/#associations')
   await waitText('.assoc-metrics', '7,243')
+  await button('PyTorch + Python ↗').click()
   await waitText('.assoc-detail', '60.55%')
   await waitText('.assoc-detail', '20.63%')
   await p.locator('.association-network canvas').waitFor()
@@ -231,7 +234,7 @@ async function associationPhoto() {
 
 async function skillPhotos(album, gain, transactions) {
   await p.goto(host + '/#personal')
-  await p.getByRole('button', { name: /使用 2027 届校招样例/ }).first().click()
+  await p.getByRole('button', { name: '2027 届校招', exact:true }).first().click()
   await waitText('.plan-lead strong', '+' + gain)
   // 现行岗位池在界面上只提供两个统计范围。
   if (album === '岗位池升级') {

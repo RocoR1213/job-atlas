@@ -14,6 +14,7 @@ const props = defineProps({
   total: Object,
   province: String,
   percent: Boolean,
+  denominatorLabel: String,
   selected: String,
   active: Boolean,
   mode: String,
@@ -114,7 +115,7 @@ async function draw() {
       }
       const r = rows.get(f.properties.name),
         value = r ? (props.percent ? (100 * r.jobs) / (r.denominator || 1) : r.jobs) : 0
-      const color = r?.decidable
+      const color = r && (r.decidable || (props.mode === 'demand' && r.denominator))
         ? colors[max.findIndex((n) => value <= n)]
         : '#e5e8eb'
       return {
@@ -125,6 +126,8 @@ async function draw() {
         label: {
           show: named.has(f.properties.name) || props.selected === f.properties.name,
           color: color === colors[4] || color === colors[3] ? '#fff' : '#213449',
+          textBorderColor: color === colors[4] || color === colors[3] ? '#324d68' : '#faf9f4',
+          textBorderWidth: 2, offset: f.properties.name === '310000' ? [-6, 2] : [0, 0],
         },
         selected: props.selected === f.properties.name,
         itemStyle: { areaColor: color },
@@ -136,6 +139,7 @@ async function draw() {
         [r.city_code, r.city_name],
       ]),
     )
+    const valuePercent = r => (100 * r.jobs / (r.denominator || 1)).toFixed(1) + '%'
     const short = (s) =>
       (s || '').replace(/壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区|省|市/g, '')
     chart.setOption(
@@ -150,10 +154,10 @@ async function draw() {
             const r = p.data?.region
             return [
               p.data?.regionName || names.get(p.name),
-              r?.decidable
+              r && (r.decidable || (props.mode === 'demand' && r.denominator))
                 ? fmt(r.jobs) + ' 个岗位  ·  ' + fmt(r.companies) + ' 家企业'
                   : '其他',
-              props.percent && r ? '筛选前岗位 ' + fmt(r.denominator) : '',
+              props.percent && r ? props.denominatorLabel + ' ' + fmt(r.denominator) + ' · ' + valuePercent(r) : '',
             ]
               .filter(Boolean)
               .join('\n')
@@ -163,7 +167,7 @@ async function draw() {
           {
             type: 'map',
             map: key,
-            roam: true,
+            roam: 'move',
             scaleLimit: { min: 0.85, max: 4 },
             zoom: zoom.value,
             ...(props.province
@@ -248,6 +252,7 @@ onBeforeUnmount(() => {
     </div>
     <div v-if="issue" class="map-msg">{{ issue }}</div>
     <div class="zoom">
+      <button aria-label="重置地图视图" title="重置视图" @click="zoom = 1; draw()">↺</button>
       <button aria-label="放大地图" @click="magnify(0.25)">＋</button
       ><button aria-label="缩小地图" @click="magnify(-0.25)">−</button>
     </div>

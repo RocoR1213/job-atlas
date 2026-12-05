@@ -51,8 +51,18 @@ export function base(tab) {
   return { version: options.value.version, date: options.value.date, ...chosen,
     scope: chosen.scope || (tab === 'market' ? 'all' : 'cs') }
 }
-export function sampleProfile() {
-  Object.assign(profile, { degree:'本科', year:2027, fresh:true, student:true, experience:0, months:null, days:null, known:['Python','算法与数据结构'] })
+export const sampleNames = { campus: '2027 届校招', intern: '在读实习生', social: '社招 · 3 年经验' }
+export function sampleProfile(type = 'campus', target = profile) {
+  const intern = type === 'intern', social = type === 'social'
+  Object.assign(target, { degree:'本科', year:social ? null : 2027, fresh:type === 'campus', student:!social,
+    experience:social ? 3 : 0, months:intern ? 6 : null, days:intern ? 5 : null, known:['Python','算法与数据结构'] })
+}
+export function profileSummary(p) {
+  return [p.degree, p.year && p.year + ' 届', p.student == null ? '' : p.student ? '在读' : '已毕业',
+    p.fresh == null ? '' : p.fresh ? '应届' : '非应届',
+    p.experience == null ? '' : p.experience ? p.experience + ' 年经验' : '无工作经验',
+    p.months == null ? '' : (options.value?.max_availability ? '最多可实习 ' : '可实习 ') + p.months + ' 个月', p.days == null ? '' : (options.value?.max_availability ? '每周最多可到岗 ' : '每周可到岗 ') + p.days + ' 天',
+    ...(p.known || []), ...(p.known?.length === 0 ? ['从零开始'] : [])].filter(Boolean).join(' · ')
 }
 export function onMap(query, title) {
   context.market = { query: JSON.parse(JSON.stringify(query)), title }
@@ -78,14 +88,14 @@ export function useQuery(path, input, searchScope) {
     const scope = searchScope && JSON.stringify(searchScope.value)
     const delay = searchScope && scope === previousScope ? 0 : 120
     previousScope = scope
-    if (!key || key === 'null') { loading.value=false; return }
+    if (!key || key === 'null') { data.value=null; error.value=''; loading.value=false; return }
     const controller = new AbortController()
-    data.value=null; error.value=''; loading.value=true
+    error.value=''; loading.value=true
     const timer=setTimeout(async () => {
       try {
         const result=await api(path,JSON.parse(key),controller.signal)
         if (!controller.signal.aborted) data.value=result
-      } catch(e) { if (!controller.signal.aborted) error.value=e.message }
+      } catch(e) { if (!controller.signal.aborted) { data.value=null; error.value=e.message } }
       finally { if (!controller.signal.aborted) loading.value=false }
     },delay)
     cleanup(() => {clearTimeout(timer);controller.abort()})

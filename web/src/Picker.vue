@@ -3,7 +3,7 @@ import { computed, ref, nextTick, onMounted, onUnmounted } from 'vue'
 
 const props = defineProps({
   modelValue: [Array, String], items: Array, label: String,
-  empty: { type: String, default: '全部' }, max: Number, disabled: Boolean, single: Boolean,
+  empty: { type: String, default: '全部' }, max: Number, locked: String, disabled: Boolean, single: Boolean,
 })
 const emit = defineEmits(['update:modelValue'])
 const open = ref(false), search = ref(''), root = ref(null), trigger = ref(null), searchBox = ref(null)
@@ -12,8 +12,8 @@ const shown = computed(() => {
   const term = search.value.trim().toLowerCase()
   return choices.value.filter(i => i.t.toLowerCase().includes(term) || String(i.v).toLowerCase().includes(term))
 })
-const selected = computed(() => props.single ? (props.modelValue ? [props.modelValue] : []) : props.modelValue)
-const chosen = computed(() => selected.value.map(v => choices.value.find(i => i.v === v)?.t || v))
+const selected = computed(() => props.single ? (props.modelValue ? [props.modelValue] : []) : props.locked ? [...new Set([props.locked,...props.modelValue])] : props.modelValue)
+const chosen = computed(() => (props.locked && !props.modelValue.length ? [] : selected.value).map(v => choices.value.find(i => i.v === v)?.t || v))
 
 function close() {
   open.value = false
@@ -66,7 +66,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
         </template>
         <template v-else>
           <label v-for="i in shown" :key="i.v"><input type="checkbox" :checked="selected.includes(i.v)"
-            :disabled="max && selected.length >= max && !selected.includes(i.v)" @change="toggle(i.v)" />{{ i.t }}</label>
+            :disabled="i.v === locked || max && selected.length >= max && !selected.includes(i.v)" @change="toggle(i.v)" />{{ i.t }}</label>
         </template>
         <small v-if="!shown.length">没有匹配项</small>
       </div>
