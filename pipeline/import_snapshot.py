@@ -1,27 +1,16 @@
-"""第 1 轮本地导入与验收。运行 python -m pipeline.round1 --help 查看入口。"""
+"""导入招聘快照并核对源表。运行 python -m pipeline.import_snapshot --help 查看入口。"""
 import argparse
 import json
-import platform
-import sqlite3
-import subprocess
-import sys
 import tempfile
-import time
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
-
-import duckdb
-import pyarrow
 
 from . import raw
 from .screen import TERMS, screen
 
 
-REPORT = raw.ROOT / "报告材料" / "第1轮"
 RAW = raw.ROOT / "data" / "raw" / raw.GENERATION
 RULE_VERSION = json.loads(TERMS.read_text(encoding="utf-8"))["version"]
-RESULT = REPORT / raw.GENERATION / RULE_VERSION
-BEIJING = timezone(timedelta(hours=8))
+RESULT = raw.ROOT / "data" / "screening" / raw.GENERATION / RULE_VERSION
 
 
 def inventory(directory):
@@ -68,11 +57,8 @@ def validate_screen(db, directory):
 
 
 def run(archive):
-    start = datetime.now(BEIJING)
-    clock = time.perf_counter()
-    REPORT.mkdir(parents=True, exist_ok=True)
     RAW.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".round1-", dir=RAW.parent.parent) as temp:
+    with tempfile.TemporaryDirectory(prefix=".snapshot-", dir=RAW.parent.parent) as temp:
         temp = Path(temp)
         stage, evidence = temp / "raw", temp / "evidence"
         stage.mkdir()
@@ -101,30 +87,15 @@ def run(archive):
         hashes = inventory(stage)
         raw.write_json(evidence / "parquet_sha256.json", hashes)
         raw_status = publish(stage, RAW, hashes)
-        evidence_hashes = inventory(evidence)
-        result_status = publish(evidence, RESULT, evidence_hashes)
-    logs = REPORT / "运行日志"
-    logs.mkdir(exist_ok=True)
-    path = logs / (start.strftime("%Y%m%d-%H%M%S-%f") + ".json")
-    raw.write_json(path, dict(started=start.isoformat(), finished=datetime.now(BEIJING).isoformat(),
-        seconds=round(time.perf_counter()-clock, 2), archive_path=str(archive.resolve()),
-        command=subprocess.list2cmdline([r".\.venv\Scripts\python.exe", "-X", "utf8", "-m", "pipeline.round1", *sys.argv[1:]]),
-        cwd=str(raw.ROOT), python=sys.version, executable=sys.executable, windows=platform.platform(),
-        sqlite=sqlite3.sqlite_version, pyarrow=pyarrow.__version__, duckdb=duckdb.__version__,
-        pip_freeze=subprocess.check_output([sys.executable, "-m", "pip", "freeze", "--all"], text=True).splitlines(),
-        source_sha256={p.name: raw.sha(p) for p in sorted(TERMS.parent.iterdir()) if p.is_file()},
-        generation=raw.GENERATION, rules=RULE_VERSION, raw_path=str(RAW), evidence_path=str(RESULT),
-        raw_status=raw_status, result_status=result_status, parquet_parts=len(hashes), evidence_sha256=evidence_hashes,
-        table_counts=counts, joins=joins, ai_summary=summary, evidence_checks=checks))
+        publish(evidence, RESULT, inventory(evidence))
     print(f"{raw_status}；{len(hashes)} 个分片。{checks['evidence_occurrences']:,} 处匹配均可回查。")
-    print(f"运行记录 {path.relative_to(raw.ROOT)}")
 
 
 def check():
     stats = json.loads((RESULT / "sqlite_schema.json").read_text(encoding="utf-8"))["exported"]
     expected = json.loads((RESULT / "parquet_sha256.json").read_text(encoding="utf-8"))
     if inventory(RAW) != expected:
-        raise ValueError("落盘分片与验收清单不一致")
+        raise ValueError("原始表分片与导入清单不一致")
     print(f"快照 {raw.DAY}  {raw.GENERATION}  |  {len(expected)} 个 Parquet 分片 SHA-256 通过")
     with raw.connect(RAW) as db:
         db.execute("SET threads=1")
@@ -143,7 +114,7 @@ def check():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
-    importer = commands.add_parser("run", help="全量导入、对账并扫描 AI 候选")
+    importer = commands.add_parser("run", help="导入快照并扫描 AI 相关原句")
     importer.add_argument("--archive", type=Path, default=raw.ARCHIVE, help="冻结快照 ZIP 的路径")
     commands.add_parser("check", help="从磁盘读回已发布批次，复核分片和原句")
     args = parser.parse_args()

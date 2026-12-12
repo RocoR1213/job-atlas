@@ -1,15 +1,8 @@
 """为无细分类岗位寻找计算机工作的标题或原句，保留源字段和字符位置。"""
-import argparse
-import json
 import re
-from pathlib import Path
-
-import duckdb
 import pyarrow as pa
-import pyarrow.parquet as pq
 
-from .r3_rules import HTML, SENT
-from .skill_revision import ROOT, VERSION, save_json
+from .job_rules import HTML, SENT
 
 # 职位名称直接点名技术角色；复合的销售、运营、产品职位继续按正文判断。
 ROLE = re.compile(
@@ -38,7 +31,7 @@ OPTIONAL = re.compile(r"优先|加分|更佳|为佳|preferred|nice.to.have",re.I
 
 
 def proof(title, description, requirements):
-    """选取一个可读的原句；任职要求须同时写明相关项目或工作经历。"""
+    """在标题或正文中查找技术职能，任职要求须写明相关项目或工作经历。"""
     for field,body in (("title",title),("description",description),("requirements",requirements)):
         if not body:
             continue
@@ -61,50 +54,17 @@ def proof(title, description, requirements):
     return None
 
 
-def collect(scores, output, report):
-    source=ROOT/"data/published"/VERSION/"jobs.parquet"
-    with duckdb.connect() as db:
-        db.read_parquet(str(source)).create_view("jobs")
-        db.read_parquet(str(scores/"*.parquet")).create_view("sc")
-        rows=db.sql("""select canonical_job_id,title,description,requirements from jobs semi join
-            (select canonical_job_id from sc where accepted) c using(canonical_job_id) order by canonical_job_id""")
-        entries=[]
-        for batch in rows.to_arrow_reader(256):
-            for row in batch.to_pylist():
-                e=proof(row["title"],row["description"],row["requirements"])
-                if e:
-                    entries.append(dict(canonical_job_id=row["canonical_job_id"],**e))
-        pq.write_table(pa.Table.from_pylist(entries),output,compression="zstd")
-        db.read_parquet(str(output)).create_view("proofs")
-        counts=db.sql("""select recruit_type,count(*) as scored,count(p.canonical_job_id) as admitted
-            from sc left join proofs p using(canonical_job_id) where accepted group by recruit_type order by recruit_type""").to_arrow_table().to_pylist()
-        # 固定抽取分数入围前后两批原文，留给读者回查真实岗位。
-        def examples(join,seed):
-            return db.execute(f"""select j.canonical_job_id,j.title,j.company_name,j.recruit_type,s.score,
-                substring(j.description,1,240) as description,p.field,p.start,p.end,p.quote
-                from jobs j join sc s using(canonical_job_id) left join proofs p using(canonical_job_id)
-                where s.accepted {join} order by sha256(? || j.canonical_job_id) limit 20""",[seed]).to_arrow_table().to_pylist()
-        # 同一留出岗位可属于两个分组，此处单独记录“过阈值且有原句”的通过率。
-        db.read_parquet(str(report/"evaluation_scores/*.parquet")).create_view("ev")
-        threshold=json.loads((report/"模型对照.json").read_text(encoding="utf-8"))["holdout"]["trained"]["threshold"]
-        tests=db.sql("""select distinct j.canonical_job_id,title,description,requirements
-            from jobs j join ev using(canonical_job_id) where fold='blind'""").fetchall()
-        proved={i for i,t,d,q in tests if proof(t,d,q)}
-        db.register("test_proof",pa.table({"canonical_job_id":sorted(proved)}))
-        diagnostics=db.execute("""select panel,label,count(*) as jobs,count(*) filter(where trained>=?) as positive,
-            count(*) filter(where trained>=? and p.canonical_job_id is not null) as with_evidence
-            from ev left join test_proof p using(canonical_job_id) where fold='blind' group by 1,2 order by 1,2""",
-            [threshold,threshold]).to_arrow_table().to_pylist()
-        save_json(report/"入池原句核对.json",dict(counts=counts,holdout=diagnostics,
-                  score_sample=examples("","pool-audit-20261201"),admitted_sample=examples("and p.canonical_job_id is not null","entry-audit-v1")))
-        print(counts,diagnostics)
-
-
-if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__)
-    base=ROOT/"data/revisions/direction-hardware-v1"
-    p.add_argument("--scores",type=Path,default=base/"candidate_scores")
-    p.add_argument("--output",type=Path,default=base/"admission.parquet")
-    p.add_argument("--report",type=Path,default=ROOT/"报告材料/岗位池升级")
-    args=p.parse_args()
-    collect(args.scores,args.output,args.report)
+def collect(db):
+    """逐批回查入围岗位，保留能直接定位技术职能的原文及字符区间。"""
+    rows = db.sql("""select canonical_job_id, title, description, requirements
+        from previous semi join (select canonical_job_id from scores where accepted)
+        using(canonical_job_id) order by canonical_job_id""")
+    entries = []
+    for batch in rows.to_arrow_reader(256):
+        for row in batch.to_pylist():
+            evidence = proof(row["title"], row["description"], row["requirements"])
+            if evidence:
+                entries.append(dict(canonical_job_id=row["canonical_job_id"], **evidence))
+    schema = pa.schema([("canonical_job_id", pa.string()), ("field", pa.string()), ("start", pa.int64()),
+                        ("end", pa.int64()), ("quote", pa.string())])
+    return pa.Table.from_pylist(entries, schema=schema)

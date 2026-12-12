@@ -5,14 +5,13 @@ import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
 
 import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from .publish_round5 import TABLES, dump, read, verify
-from .r4_score import SkillPool, count_partition, gate_status, restore
+from .publish_data import TABLES, dump, read, verify
+from .skill_scoring import SkillPool, count_partition, gate_status, restore
 from .skill_revision import BASE, VERSION, COLUMNS, ROOT, OUT
 
 
@@ -21,10 +20,9 @@ def rebuild_fixed(db, source, stage, meta, changed):
     profile = meta["batch_profile"]
     updates = []
     for row in changed:
-        row["gates"] = [SimpleNamespace(**g) for g in row["gates"]]
         ev = [e for e in row["evidence"] if e["kind"] in ("技能", "AI")]
         updates.append(dict(id=row["canonical_job_id"], company_id=row["company_id"],
-                       state=gate_status(SimpleNamespace(**row),profile,max_availability=meta.get("max_availability",False)), hard_status=row["hard_status"],
+                       state=gate_status(row, profile,max_availability=meta.get("max_availability",False)), hard_status=row["hard_status"],
                        groups=row["hard_groups"], preferred=row["preferred_skills"], evidence=json.dumps(ev,ensure_ascii=False)))
     db.register("updated", pa.Table.from_pylist(updates, schema=pq.read_schema(source/"profile_jobs.parquet")))
     db.sql("from old_profile anti join updated using(id) union all from updated").write_parquet(
@@ -32,12 +30,12 @@ def rebuild_fixed(db, source, stage, meta, changed):
     db.read_parquet(str(stage / "profile_jobs.parquet")).create_view("fixed")
     pool = SkillPool(meta["vocab"], profile)
     masks = (pool.masks(g) for (g,) in db.sql("select groups from fixed where state='可计分'").fetchall())
-    counts, _, _ = count_partition(masks,pool,"grouped")
-    scores = restore(dict(enumerate(counts)),pool,"grouped")
+    counts = count_partition(masks, pool)
+    scores = restore(counts, pool)
     data = [dict(skills=list(plan),gain=score) for plan,score in zip(pool.plans,scores,strict=True)]
     pq.write_table(pa.Table.from_pylist(data,schema=pq.read_schema(source/"batch_scores.parquet")), stage/"batch_scores.parquet",
                    compression="zstd")
-    # 这张表服务旧版固定校招画像，全站三类岗位的频繁项集由 Spark FP-Growth 生成。
+    # 固定校招画像单独统计技能对，全站三类岗位的频繁项集由 Spark FP-Growth 生成。
     db.sql("""create temp table tx as select id,company_id,
         list_distinct(list_transform(list_filter(groups,g->len(g)=1),g->g[1])) items
         from fixed where hard_status='已解析硬组' and len(items)>0""")
@@ -63,7 +61,7 @@ def build(published, revision):
     with TemporaryDirectory(dir=published) as tmp, duckdb.connect(config={"threads": 2}) as db:
         stage = Path(tmp) / VERSION
         stage.mkdir()
-        # 不变的表与第一次答辩版共享只读文件，新发布目录只写发生变化的四张表。
+        # 与基础版共享只读文件，新发布目录只写发生变化的四张表。
         for table in set(TABLES) - {"jobs", "profile_jobs", "batch_scores", "rules"}:
             os.link(source / (table+".parquet"), stage / (table+".parquet"))
         db.read_parquet(str(revision / "changes.parquet")).create_view("changes")

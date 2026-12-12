@@ -6,7 +6,7 @@ $bundle = Join-Path ([IO.Path]::GetTempPath()) ("job-atlas-web-" + [guid]::NewGu
 try {
     & .\.tools\node-v24.22.3-win-x64\node.exe web/node_modules/vite/bin/vite.js build web
     if ($LASTEXITCODE) { throw '前端构建失败' }
-    tar.exe -czf $bundle api/main.py api/models.py api/personal.py api/store.py api/geo api/association_data pipeline/r4_score.py web/dist
+    tar.exe -czf $bundle api/main.py api/models.py api/personal.py api/store.py api/geo api/association_data pipeline/skill_scoring.py web/dist
     if ($LASTEXITCODE) { throw '构建包生成失败' }
     $name = (Get-FileHash -Algorithm SHA256 -LiteralPath $bundle).Hash.Substring(0,12).ToLower()
     scp -q $bundle "bigdata-master:/srv/job-atlas/web-$name.tgz"

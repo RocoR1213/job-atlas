@@ -1,6 +1,5 @@
 """从全行业岗位正文提取词表候选，保留逐处原文和逐岗状态。"""
 from collections import Counter
-import hashlib
 import json
 import re
 import shutil
@@ -13,11 +12,6 @@ from .raw import DAY, GENERATION, HAS_TEXT, ROOT, VISIBLE, write_csv
 TERMS = ROOT / "pipeline" / "ai_terms.json"
 BREAK = re.compile(r"[。！？；;!?\r\n]+|(?<=\.)[ \t]+")
 TYPES = {"campus": "校招", "social": "社招", "intern": "实习"}
-
-
-def template_hash(fields):
-    content = [(s or "").strip() for s in fields]
-    return hashlib.sha256(json.dumps(content, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
 def matches(text, rules):
@@ -54,7 +48,7 @@ def screen(db, evidence):
         FROM job_text t JOIN job j ON j.id=t.job_id JOIN scope s ON s.id=j.id
         WHERE regexp_matches(t.description, ?) OR regexp_matches(t.requirements, ?) ORDER BY j.id""",
         [prefilter, prefilter])
-    counts, samples = Counter(), {}
+    counts = Counter()
     with (evidence / "hit_sentences.jsonl").open("w", encoding="utf-8", newline="\n") as file:
         while batch := postings.fetchmany(256):
             for job_id, recruit, visible, title, url, desc, req in batch:
@@ -64,20 +58,6 @@ def screen(db, evidence):
                                    recruit_type=recruit, visible=visible, title=title, url=url, field=field, **hit)
                         file.write(json.dumps(row, ensure_ascii=False) + "\n")
                         counts[job_id] += 1
-                        if not visible:
-                            continue
-                        labels = [TYPES[recruit] + "·" + hit["kind"]]
-                        if re.match(r"cursor\s*:\s*pointer", body[hit["start"]:], re.I):
-                            labels.append("网页样式误报")
-                        if job_id == "jd:5897" and "Copilot" in hit["sentence"]:
-                            labels.append("京东·工具举例")
-                        if job_id == "shixiseng-xiaohongshu:inn_psxpjvb13lcf" and "Agent" in hit["sentence"]:
-                            labels.append("小红书·备选措辞")
-                        if "7527656191280761106" in url and "trae" in hit["sentence"].lower():
-                            labels.append("团队产品介绍")
-                        for label in labels:
-                            if label not in samples:
-                                samples[label] = dict(row, template_sha256=template_hash((desc, req)))
 
     candidates = pa.table({"id": pa.array(list(counts), type=pa.string()),
                            "occurrences": pa.array(list(counts.values()), type=pa.int64())})
@@ -87,24 +67,6 @@ def screen(db, evidence):
                CASE WHEN h.id IS NOT NULL THEN '候选命中' WHEN s.has_text THEN '有正文未命中'
                     ELSE '缺正文' END AS status FROM scope s LEFT JOIN hits h USING (id)""")
     db.sql("SELECT * FROM screened ORDER BY id").to_parquet(str(evidence / "screened_ids.parquet"), compression="zstd")
-    for recruit, label in TYPES.items():
-        rows = db.execute("""SELECT s.id, j.title, j.url, t.description, t.requirements
-            FROM screened s JOIN job j USING(id) JOIN job_text t ON t.job_id=s.id
-            WHERE s.visible AND s.recruit_type=? AND s.status='有正文未命中'
-            ORDER BY md5(s.id), s.id LIMIT 2""", [recruit]).fetchall()
-        for index, (job_id, title, url, desc, req) in enumerate(rows, start=1):
-            field, body = ("requirements", req) if (req or "").strip() else ("description", desc)
-            segment = next((m for m in re.finditer(r"[^。\r\n；;！？!?]+[。；;！？!?]?", body)
-                            if len(m.group().strip()) >= 12), None)
-            start, end = segment.span() if segment else (0, len(body))
-            samples[f"{label}·未命中{index}"] = dict(snapshot_id=GENERATION, job_id=job_id, recruit_type=recruit,
-                visible=True, title=title, url=url, field=field, sentence_start=start, sentence_end=end,
-                sentence=body[start:end], template_sha256=template_hash((desc, req)))
-    with (evidence / "review_samples.jsonl").open("w", encoding="utf-8", newline="\n") as file:
-        for label, sample in samples.items():
-            file.write(json.dumps(dict(sample_group=label, use="开发抽查（同模板留在开发侧）", **sample),
-                                  ensure_ascii=False) + "\n")
-
     # 从已写出的逐岗状态表重新聚合，历史状态和三类可见分母均可复算。
     db.read_parquet(str(evidence / "screened_ids.parquet")).create_view("saved_screen")
     totals = db.execute("""SELECT recruit_type, count(*), count(*) FILTER (WHERE visible),

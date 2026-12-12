@@ -1,14 +1,12 @@
 """在 YARN 上训练方向分类器并发布逐岗条件、原句和 AI 证据。"""
 import argparse
-import json
-import re
 from pyspark import SparkFiles
 from pyspark.ml import Pipeline
 from pyspark.ml.feature import HashingTF, IDF
 from pyspark.ml.classification import LogisticRegression
 from pyspark.ml.functions import vector_to_array
 from pyspark.sql import SparkSession, functions as F
-from r3_rules import analyze, compile_ai, gates
+from job_rules import analyze, compile_ai, gates
 
 EVIDENCE="array<struct<kind:string,relation:string,values:array<string>,field:string,start:int,end:int,quote:string>>"
 GATES="array<struct<kind:string,relation:string,unit:string,lower:int,upper:int,evidence_index:int>>"
@@ -49,7 +47,7 @@ def main():
     p=argparse.ArgumentParser()
     for k in ("input","split","output"):p.add_argument("--"+k,required=True)
     a=p.parse_args()
-    spark=SparkSession.builder.appName("Job Atlas - Round 3 conditions").getOrCreate()
+    spark=SparkSession.builder.appName("Job Atlas - Job conditions").getOrCreate()
     jobs=spark.read.parquet(a.input+"/canonical_job")
     dirs=spark.read.parquet(a.input+"/job_direction").groupBy("canonical_job_id").agg(
         F.collect_set("subcategory").alias("source_directions"))
@@ -65,8 +63,6 @@ def main():
         metrics.append(dict(threshold=t,precision=tp/max(1,tp+fp),recall=tp/max(1,sum(r.label==1 for r in dev))))
     good=[m for m in metrics if m["precision"]>=.90]
     threshold=max(good or metrics,key=lambda m:(m["recall"],m["precision"]) if good else (m["precision"],m["recall"]))["threshold"]
-    counts={r.fold+str(r.label):r["count"] for r in weak.groupBy("fold","label").count().collect()}
-    spark.sparkContext.parallelize([json.dumps(dict(weak_label_metrics=metrics,threshold=threshold,counts=counts))],1).saveAsTextFile(a.output+"/model_fit")
     weak.unpersist()
     missing=base.where("source_directions is null and has_text")
     pred(features(missing)).select("canonical_job_id","score").write.parquet(a.output+"/direction_scores")

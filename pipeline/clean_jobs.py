@@ -71,7 +71,7 @@ def main():
     output = args.output.rstrip("/")
     if args.engine == "spark":
         from pyspark.sql import SparkSession
-        db = SparkSession.builder.appName("Job Atlas - Round 2 cleaning").getOrCreate()
+        db = SparkSession.builder.appName("Job Atlas - Job cleaning").getOrCreate()
         db.conf.set("spark.sql.session.timeZone","Asia/Shanghai")
         for name in TABLES:
             db.read.parquet(f"{raw}/{name}").createOrReplaceTempView(name)

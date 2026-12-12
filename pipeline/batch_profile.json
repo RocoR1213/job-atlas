@@ -19,9 +19,5 @@
     "数据库基本原理"
   ],
   "required": "SQL",
-  "compare": [
-    "SQL",
-    "数据库基本原理"
-  ],
   "partitions": 12
 }

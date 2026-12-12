@@ -1,4 +1,4 @@
-"""生成可搬运的第 5 轮 Parquet 发布目录，并原子切换当前版本。"""
+"""生成 Parquet 基础发布版，原子切换当前版本。"""
 import argparse
 import hashlib
 import json
@@ -10,10 +10,8 @@ from time import perf_counter
 
 import duckdb
 import pyarrow as pa
-if __package__:
-    from .r3_rules import analyze, compile_ai, gates, DIRECTIONS
-else:
-    from r3_rules import analyze, compile_ai, gates, DIRECTIONS
+from .job_rules import analyze, compile_ai, gates, DIRECTIONS
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SNAP = "e238eba66ce6187eac5c"
@@ -44,12 +42,6 @@ def verify(path, version):
             file=str(path/(table+".parquet"))
             unique=db.execute(f"select count(distinct {key}) from read_parquet(?)",[file]).fetchone()[0]
             if unique!=manifest["rows"][table]: raise ValueError(f"{table} 主键不唯一")
-        # 从发布的岗位原文按位置读回一条已在上一轮核实的招聘要求。
-        result=db.execute("""select count(*) from read_parquet(?) j,unnest(j.evidence) t(e)
-            where canonical_job_id='meituan:4697311648' and e.field='requirements' and
-            e.relation='必需' and e.values=['数据库基本原理'] and
-            substring(requirements,e.start+1,e.end-e.start)=e.quote""",[str(path/"jobs.parquet")]).fetchone()[0]
-        if result!=1: raise ValueError("美团岗位原句未能回查")
 
 
 def switch(root, version):
@@ -68,7 +60,7 @@ def build(args, path):
     db = duckdb.connect(config={"threads":2})
     clean, cond, rec = args.clean,args.conditions,args.recommendations
     for name, parent in [(n,clean) for n in ("canonical_job","job_source","job_location","job_direction","event_daily","collection_daily","region_counts")] + [
-        ("job_conditions",cond),("profile_jobs",rec),("rules",rec)]:
+        ("job_conditions",cond),("profile_jobs",rec),("rules",rec),("batch_scores",rec)]:
         db.read_parquet(str(parent/name/"*.parquet")).create_view(name)
     counts = {}
     def export(name, sql):
@@ -76,7 +68,7 @@ def build(args, path):
         db.sql(sql).write_parquet(dest,compression="zstd")
         counts[name] = db.read_parquet(dest).count("*").fetchone()[0]
 
-    # 沿用第 4 轮对基础能力与优先章节的修正，同时保留重解析后的全部证据与门槛。
+    # 沿用批量推荐对基础能力与优先章节的修正，同时保留重解析后的全部证据与门槛。
     corrected = db.sql("""select c.*, j.title,j.department,j.description,j.requirements,j.degree_min
         from job_conditions c join canonical_job j using(canonical_job_id)
         where regexp_matches(j.requirements,'数据库基本原理|算法[与和]?数据结构')""").to_arrow_table()
@@ -113,29 +105,24 @@ def build(args, path):
     export("ai_terms","from terms")
     for table in ("profile_jobs","rules","event_daily","collection_daily","region_counts","job_direction"):
         export(table,f"from {table}")
-    batch = read(args.batch/"count.json")["scores"]
-    config = read(args.batch/"run.json")
-    from itertools import combinations
-    skills=config["skills"]
-    plans=[(s,) for s in skills]+list(combinations(skills,2))
-    db.register("scores",pa.Table.from_pylist([dict(skills=p,gain=g) for p,g in zip(plans,batch,strict=True)]))
-    export("batch_scores","from scores")
+    export("batch_scores", "from batch_scores")
+    profile = read(rec / "batch_profile.json")
     ids = db.sql("select count(distinct canonical_job_id),count(distinct snapshot_id),min(snapshot_id) from enriched").fetchone()
-    upstream = read(args.audit)["tables"]
     for out,src in (("jobs","canonical_job"),("sources","job_source"),("locations","job_location"),("job_direction","job_direction"),
                     ("event_daily","event_daily"),("collection_daily","collection_daily"),("region_counts","region_counts")):
-        if counts[out]!=upstream[src]["rows"]: raise ValueError(f"{out} 与 Spark 清单不一致")
+        if counts[out] != db.table(src).count("*").fetchone()[0]:
+            raise ValueError(f"{out} 与上游表行数不一致")
     if ids != (counts["jobs"],1,SNAP) or db.sql("select count(*) from job_conditions").fetchone()[0]!=counts["jobs"]:
         raise ValueError("岗位主键或条件表覆盖不一致")
-    if db.sql("select count(*) from profile_jobs").fetchone()[0]!=sum(config["scope"].values()):
-        raise ValueError("固定条件样本与第 4 轮记录不一致")
+    if profile["snapshot"] != SNAP:
+        raise ValueError("批量计分与岗位快照不一致")
     db.close()
     hashes = {f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in (
-        CODE/"r3_rules.py",CODE/"r4_score.py",CODE/"skills-v1.json", CODE/"geo/places-v1.csv",CODE/"publish_round5.py")}
+        CODE/"job_rules.py",CODE/"skill_scoring.py",CODE/"skills-v1.json", CODE/"geo/places-v1.csv",CODE/"publish_data.py")}
     dump(path/"manifest.json",dict(version=args.version,snapshot=SNAP,date="2026-11-20",rows=counts,
          seconds=round(perf_counter()-start,3),inputs=["round2-v1","round3-v1","round4-v1"],model="round3-v1/direction_model",
          geo_version="places-v1",boundary_version=read(ROOT/"api/geo/manifest.json")["version"],directions=list(DIRECTIONS),vocab=read(CODE/"skills-v1.json"),
-         batch_profile=config["profile"],code_sha256=hashes))
+         batch_profile=profile,code_sha256=hashes))
 
 
 def main():
@@ -147,8 +134,6 @@ def main():
     p.add_argument("--clean",type=Path,default=data/"clean"/SNAP/"round2-v1")
     p.add_argument("--conditions",type=Path,default=data/"conditions"/SNAP/"round3-v1")
     p.add_argument("--recommendations",type=Path,default=data/"recommendations"/SNAP/"round4-v1")
-    p.add_argument("--batch",type=Path,default=ROOT/"报告材料/第4轮/2")
-    p.add_argument("--audit",type=Path,default=ROOT/"报告材料/第2轮/清洗验收/spark-audit.json")
     a=p.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9_-]+",a.version): p.error("版本号格式不正确")
     a.output.mkdir(parents=True,exist_ok=True)

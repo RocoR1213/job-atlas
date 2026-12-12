@@ -27,8 +27,7 @@ def picked(db,q,meta):
         filter_personal(db, q)
         personal=Personal(db,q,meta)
         id_table(db,"selected",personal.select())
-        id_table(db,"pending",personal.groups["pending"] if q.profile.known is not None else
-                 personal.groups["pending"]-personal.groups["basic"])
+        id_table(db, "pending", personal.groups["pending"])
 
 
 @app.get("/api/options")

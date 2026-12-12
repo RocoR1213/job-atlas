@@ -118,7 +118,6 @@ nav,
 .section-tabs,
 .market-navigation,
 .heading,
-.card-foot,
 .pager,
 .profile-strip,
 .page-title,
@@ -213,8 +212,7 @@ nav .active {
 .heading,
 .profile-strip,
 .chart-title,
-.pager,
-.card-foot {
+.pager {
   justify-content: space-between;
   gap: 14px;
 }
@@ -264,8 +262,7 @@ nav .active {
 .modebar,
 .actions,
 .check,
-.plan-picks,
-.map-tools {
+.plan-picks {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -936,21 +933,6 @@ nav .active {
   flex-direction: column;
   gap: 3px;
 }
-.tool-info {
-  margin: 12px 0;
-}
-.tool-bars {
-  margin: 10px 0;
-  display: grid;
-  gap: 3px;
-}
-.tool-bars button {
-  display: flex;
-  justify-content: space-between;
-  background: white;
-  padding: 5px 8px;
-  font-size: 13px;
-}
 .quote {
   border-block-start: 1px solid #d8cdbf;
   margin: 12px 0 0;
@@ -968,14 +950,8 @@ nav .active {
   line-height: 1.7;
   margin: 7px 0;
 }
-.quote .link,
-.card-foot {
+.quote .link {
   font-size: 13px;
-}
-.card-foot {
-  color: var(--dim);
-  border-top: 1px solid var(--line);
-  padding: 10px 0;
 }
 .empty,
 .notice {

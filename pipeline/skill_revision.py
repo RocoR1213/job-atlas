@@ -1,6 +1,5 @@
 """在已发布岗位上重读未解析的技能要求，保存新版岗位和逐岗变更。"""
 import argparse
-import json
 import os
 import re
 from pathlib import Path
@@ -10,20 +9,15 @@ import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from .r3_rules import analyze, compile_ai
+from .job_rules import analyze, compile_ai
 
 ROOT = Path(__file__).resolve().parents[1]
 SNAP = "e238eba66ce6187eac5c"
 BASE = SNAP + "-r5-v1"
 VERSION = SNAP + "-skills-v2"
 OUT = ROOT / "data/revisions" / VERSION
-REPORT = ROOT / "报告材料/答辩后优化"
 COLUMNS = ["canonical_job_id", "hard_status", "hard_groups", "preferred_skills", "evidence", "gates"]
 FIELD_ORDER = {name: i for i, name in enumerate(("title", "department", "description", "requirements"))}
-
-
-def save_json(path, value):
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def revise(job, ai):
@@ -46,9 +40,8 @@ def revise(job, ai):
                 preferred_skills=parsed[6], evidence=[e for _, e in events], gates=gates)
 
 
-def build(source, output, report):
+def build(source, output):
     output.mkdir(parents=True, exist_ok=True)
-    report.mkdir(parents=True, exist_ok=True)
     ai = compile_ai(ROOT / "pipeline/ai_terms.json")
     jobs = source / "jobs.parquet"
     schema = pq.read_schema(jobs)
@@ -58,13 +51,12 @@ def build(source, output, report):
         db.read_parquet(str(jobs)).create_view("old_jobs")
         # 三类目标句式的旧证据分别含举例开头、逗号后孤立的技能名或“理解”。
         candidates = db.sql(r"""select canonical_job_id,title,department,description,requirements,degree_min,
-            has_text,origin,is_visible,hard_status,hard_groups,preferred_skills,evidence,gates
+            has_text,hard_status,hard_groups,preferred_skills,evidence,gates
             from old_jobs where hard_status='待核实' and exists (select 1 from unnest(evidence) u(e)
             where e.kind='技能' and e.relation='待核实' and regexp_matches(e.quote,
             '^\s*(包括|如|例如|比如|[A-Za-z][A-Za-z0-9+#./-]*(\s*$|[、,，]|\s*(编程)?语言))|理解','i'))
             order by canonical_job_id""").to_arrow_reader(192)
         scanned = 0
-        examples = {}
         with pq.ParquetWriter(stage / "changes.parquet", delta_schema, compression="zstd") as writer:
             for batch in candidates:
                 changes = []
@@ -74,15 +66,6 @@ def build(source, output, report):
                     if row is None:
                         continue
                     changes.append(row)
-                    if row["hard_status"] != "已解析硬组" or not job["is_visible"] or job["origin"] not in ("原标签", "规则补回"):
-                        continue
-                    before = [e for e in job["evidence"] if e["kind"] == "技能"]
-                    for e in row["evidence"]:
-                        if e["kind"] != "技能" or e in before or e["relation"] not in ("开放列举", "必需"):
-                            continue
-                        kind = "开放语言举例" if e["relation"] == "开放列举" else "理解指定技能" if "理解" in e["quote"] else "并列必需技能"
-                        if kind not in examples:
-                            examples[kind] = dict(id=job["canonical_job_id"], title=job["title"], **e, groups=row["hard_groups"])
                 if changes:
                     writer.write_table(pa.Table.from_pylist(changes, schema=delta_schema))
         db.read_parquet(str(stage / "changes.parquet")).create_view("delta")
@@ -90,11 +73,6 @@ def build(source, output, report):
         db.sql(f"""select j.* replace ({columns}) from old_jobs j left join delta d
             using(canonical_job_id)""").write_parquet(str(stage / "jobs.parquet"), compression="zstd")
         db.read_parquet(str(stage / "jobs.parquet")).create_view("new_jobs")
-        stats = db.sql("""select j.origin,j.recruit_type,count(*) as visible,
-            count_if(j.hard_status='已解析硬组')::bigint as before,
-            count_if(coalesce(d.hard_status,j.hard_status)='已解析硬组')::bigint as after
-            from old_jobs j left join delta d using(canonical_job_id) where j.is_visible
-            group by all order by 1,2""").to_arrow_table().to_pylist()
         changed = db.sql("select count(*) from delta").fetchone()[0]
         # 对变更岗位逐条比对原句坐标和门槛引用，保证前端可继续回查。
         bad_quotes = db.sql("""select count(*) from new_jobs j semi join delta using(canonical_job_id),
@@ -105,11 +83,8 @@ def build(source, output, report):
             evidence[gates[i].evidence_index+1].values[1]""").fetchone()[0]
         if bad_quotes or bad_gates:
             raise ValueError(f"原文或门槛索引不一致：{bad_quotes}, {bad_gates}")
-        save_json(stage / "summary.json", dict(source=source.name, version=VERSION, scanned=scanned,
-                  changed=changed, quote_errors=bad_quotes, gate_errors=bad_gates, visible=stats, examples=examples))
         for name in ("changes.parquet", "jobs.parquet"):
             os.replace(stage / name, output / name)
-        os.replace(stage / "summary.json", report / "技能抽取对照.json")
     print(f"重读 {scanned} 岗，变更 {changed} 岗。{output}")
 
 
@@ -117,6 +92,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=ROOT / "data/published" / BASE)
     parser.add_argument("--output", type=Path, default=OUT)
-    parser.add_argument("--report", type=Path, default=REPORT)
     args = parser.parse_args()
-    build(args.source, args.output, args.report)
+    build(args.source, args.output)

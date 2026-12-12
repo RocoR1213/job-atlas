@@ -9,8 +9,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from .pool_release import VERSION as BASE
-from .publish_round5 import TABLES, dump, read, verify
-from .r3_rules import internship_term
+from .publish_data import TABLES, dump, read, verify
+from .job_rules import internship_term
 from .skill_release import rebuild_fixed
 from .skill_revision import ROOT, SNAP
 

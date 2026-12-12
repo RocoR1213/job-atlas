@@ -1,27 +1,21 @@
 """按企业分组，跨组共享的非空模板退出训练与抽样，保留在岗位产物。"""
 import argparse
-import json
 from pathlib import Path
 import duckdb
-from r3_rules import DIRECTIONS
+from job_rules import DIRECTIONS
 
-def prepare(clean, reviewed, dest):
+def prepare(clean, dest):
+    dest.parent.mkdir(parents=True, exist_ok=True)
     db=duckdb.connect()
     db.read_parquet(str(clean/"canonical_job/*.parquet")).create_view("jobs")
-    seen={json.loads(s)["job_id"] for s in reviewed.read_text(encoding="utf-8").splitlines()}
-    seen.update(["hotjob-crrc:6a9a8eddded00b8cb6903cb4","beisen-tayho:67303878-cb87-4635-800a-185867c8c2e1",
-                 "beisen-transsion:8cb55326-45ff-4377-b52d-33bce1e9e9a3","beisen-transsion:b9224f2f-a189-4d10-942a-1f6b9b5295c4"])
-    # 已读岗位及早期小试中的公司进入开发侧。盲测人员只领取原文。
-    db.execute("""create temp table assigned as with known as (select company_id from jobs where
-        canonical_job_id in(select unnest(?)) or title like '%J20252%' or title like '%J20051%' or title like '%J28422%'
-        or canonical_job_id like '%e1970f04-e58e-4730-afc6-3766920e2fb9%' or canonical_job_id like '%6959cf855174e77272782587%')
+    # 企业按固定哈希分组，跨组出现的同文模板不进入训练集。
+    db.execute("""create temp table assigned as
         select canonical_job_id,company_id,is_visible,subcategory,has_text,
         case when not has_text then 'empty:'||canonical_job_id else sha256(to_json([
             regexp_replace(coalesce(description,''),'\\s+','','g'),regexp_replace(coalesce(requirements,''),'\\s+','','g')])) end template_id,
-        case when company_id in(select company_id from known) then 'dev'
-        when md5_number_lower(company_id::varchar)%10 < 6 then 'train'
-        when md5_number_lower(company_id::varchar)%10 < 8 then 'dev' else 'blind' end fold
-        from jobs""",[sorted(seen)])
+        case when md5_number_lower(company_id::varchar)%10 < 6 then 'train'
+        when md5_number_lower(company_id::varchar)%10 < 8 then 'dev' else 'reserved' end fold
+        from jobs""")
     db.execute("""create temp table pool as select *,min(fold) over(partition by template_id)=
               max(fold) over(partition by template_id) as eligible from assigned""")
     db.execute("""create temp table weak as with labels as (select *, case when subcategory in(select unnest(?))
@@ -36,6 +30,6 @@ def prepare(clean, reviewed, dest):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
-    for name in ("clean","reviewed","dest"):p.add_argument("--"+name,type=Path,required=True)
-    a=p.parse_args();prepare(a.clean,a.reviewed,a.dest)
+    for name in ("clean","dest"):p.add_argument("--"+name,type=Path,required=True)
+    a=p.parse_args();prepare(a.clean,a.dest)
 

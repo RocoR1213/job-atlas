@@ -162,8 +162,6 @@ function openJobs() {
 .assoc-card-head { padding: 18px 22px 12px; align-items: flex-start; flex-wrap: wrap; }
 .assoc-card-head p, .assoc-graph-foot, .lift { font-size: 13px; }
 .assoc-card-head p { margin-top: 3px; }
-.line-key { display: inline-flex; gap: 7px; align-items: center; color: #825035; font-size: 12px; white-space: nowrap; }
-.line-key i { width: 25px; height: 4px; border-radius: 2px; background: #b75c34; }
 .association-network { flex: 1 0 auto; min-height: 295px; margin: 0 12px; }
 .assoc-graph-foot { padding: 10px 20px; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .assoc-detail { padding: 18px 22px; background: #eef3f5; border-top: 3px solid var(--blue); scroll-margin: 12px; }

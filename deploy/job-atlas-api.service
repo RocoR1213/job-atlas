@@ -4,7 +4,8 @@ After=network.target
 
 [Service]
 User=jobatlas
-WorkingDirectory=/srv/job-atlas/round5
+WorkingDirectory=/srv/job-atlas/web-current
+Environment=JOB_ATLAS_PUBLISHED=/srv/job-atlas/round5/data/published
 ExecStart=/opt/bigdata/venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8055
 Restart=on-failure
 

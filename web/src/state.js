@@ -8,10 +8,8 @@ export function educationLabel(value) {
   return ['大专', '本科', '研究生', '硕士', '博士'].includes(value) ? value : '其他'
 }
 export const tabs = { market: '城市岗位地图', ai: 'AI需求专题', associations: '技能共现', personal: '技能补足' }
-// 主导航随地址切换，兼容此前的技能关联入口。
 const route = ref(location.hash.slice(1))
-export const page = computed(() => route.value === 'personal/associations' ? 'associations'
-  : Object.hasOwn(tabs, route.value) ? route.value : 'market')
+export const page = computed(() => Object.hasOwn(tabs, route.value) ? route.value : 'market')
 window.addEventListener('hashchange', () => { route.value = location.hash.slice(1) })
 export function go(name) { location.hash = name; route.value = name }
 

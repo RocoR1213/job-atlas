@@ -9,6 +9,8 @@ web/dist/
 /报告材料/
 /api/association_data/
 *.md
+!/README.md
+!/docs/running.md
 *.pdf
 *.docx
 *.pptx
