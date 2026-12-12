@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from fastapi import FastAPI, HTTPException
 from .models import Query, RecommendationQuery
-from .store import session, rows, base, conditions, replay, ai_levels, skill_associations
+from .store import ROOT, session, rows, base, conditions, replay, ai_levels, skill_associations
 from .personal import Personal, filter_personal, id_table
 
 app=FastAPI(title="中国计算机招聘需求地图与岗位技能补足推荐",version="0.6")
@@ -67,7 +67,15 @@ def detail(job_id:str,version:str|None=None,date:str|None=None):
     with session(version,date) as (meta,db):
         data=rows(db,"select * exclude(gate_terms) from jobs where canonical_job_id=?",[job_id])
         if not data: raise HTTPException(404,"未找到规范岗位")
-        return dict(version=meta["version"],date=meta["date"],job=data[0],
+        job = data[0]
+        # 查询快照仅含短摘录。导入同批原始数据后，按代表记录补齐岗位正文。
+        texts = ROOT / "data/raw" / meta["snapshot"] / "job_text"
+        if "description" not in job and texts.is_dir():
+            body = rows(db, "select description, requirements from read_parquet(?) where job_id=?",
+                        [str(texts / "*.parquet"), job["representative_id"]])
+            if body:
+                job.update(body[0])
+        return dict(version=meta["version"],date=meta["date"],job=job,
                     sources=rows(db,"from sources where canonical_job_id=? order by id",[job_id]),
                     locations=rows(db,"from locations where canonical_job_id=? order by source_record_id,raw_place",[job_id]))
 

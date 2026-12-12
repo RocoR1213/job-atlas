@@ -9,7 +9,10 @@ import duckdb
 from fastapi import HTTPException
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLISHED = Path(os.environ.get("JOB_ATLAS_PUBLISHED",ROOT/"data/published"))
+# 显式配置和本机发布版优先，刚克隆的项目直接使用随源码提供的查询快照。
+LOCAL = ROOT / "data/published"
+DEFAULT = LOCAL if (LOCAL / "CURRENT").is_file() else ROOT / "snapshot"
+PUBLISHED = Path(os.environ.get("JOB_ATLAS_PUBLISHED", DEFAULT))
 
 
 def rows(db, sql, params=()):
@@ -45,7 +48,9 @@ def skill_associations(version):
     # 实习门槛升级复用同一批岗位与技能事务的 FP-Growth 结果。
     meta = json.loads((PUBLISHED/version/"manifest.json").read_text(encoding="utf-8"))
     source = meta.get("association_version", version)
-    path = Path(__file__).with_name("association_data") / (source + ".json")
+    path = PUBLISHED / version / "associations.json"
+    if not path.is_file():
+        path = Path(__file__).with_name("association_data") / (source + ".json")
     if not path.is_file():
         raise HTTPException(404, "该快照尚未发布频繁技能组合")
     return {**json.loads(path.read_text(encoding="utf-8")), "version": version}

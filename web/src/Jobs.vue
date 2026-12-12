@@ -21,6 +21,7 @@ function back() {
   if (drawer.value.query) id.value = ''
   else close()
 }
+const hasBody = computed(() => detail.value?.job.description || detail.value?.job.requirements)
 const kind = ref('全部')
 // 模型补回岗可从同一证据列表回到其角色标题或工作原句。
 const evidence = computed(() => {
@@ -152,11 +153,13 @@ onUnmounted(() => {
         </article>
         <p v-if="!visible.length" class="empty">当前类型没有可回查的原句。</p>
         <details>
-          <summary>招聘正文与来源（{{ detail.sources.length }}）</summary>
-          <h4>岗位职责</h4>
-          <p class="raw">{{ plain(detail.job.description) || '—' }}</p>
-          <h4>任职要求</h4>
-          <p class="raw">{{ plain(detail.job.requirements) || '—' }}</p>
+          <summary>{{ hasBody ? '招聘正文与来源' : '招聘来源' }}（{{ detail.sources.length }}）</summary>
+          <template v-if="hasBody">
+            <h4>岗位职责</h4>
+            <p class="raw">{{ plain(detail.job.description) || '—' }}</p>
+            <h4>任职要求</h4>
+            <p class="raw">{{ plain(detail.job.requirements) || '—' }}</p>
+          </template>
           <div v-for="s in detail.sources">
             <span
               >{{ s.company_name || detail.job.company_name }} ·

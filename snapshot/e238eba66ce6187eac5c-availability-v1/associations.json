@@ -1,0 +1,1284 @@
+{
+  "version": "e238eba66ce6187eac5c-pool-v3-e1",
+  "scope": "全国计算机相关岗位",
+  "types": [
+    "social",
+    "campus",
+    "intern"
+  ],
+  "by_type": {
+    "campus": {
+      "visible": 13919,
+      "included": 2374
+    },
+    "social": {
+      "visible": 21665,
+      "included": 4038
+    },
+    "intern": {
+      "visible": 5721,
+      "included": 1716
+    }
+  },
+  "transactions": 8128,
+  "min_jobs": 30,
+  "min_companies": 3,
+  "groups": [
+    {
+      "skills": [
+        "PyTorch",
+        "Python"
+      ],
+      "jobs": 294,
+      "companies": 89
+    },
+    {
+      "skills": [
+        "C++",
+        "Python"
+      ],
+      "jobs": 267,
+      "companies": 99
+    },
+    {
+      "skills": [
+        "Linux",
+        "Python"
+      ],
+      "jobs": 261,
+      "companies": 113
+    },
+    {
+      "skills": [
+        "C++",
+        "Linux"
+      ],
+      "jobs": 232,
+      "companies": 84
+    },
+    {
+      "skills": [
+        "Linux",
+        "编程语言"
+      ],
+      "jobs": 146,
+      "companies": 67
+    },
+    {
+      "skills": [
+        "C",
+        "C++"
+      ],
+      "jobs": 122,
+      "companies": 67
+    },
+    {
+      "skills": [
+        "Python",
+        "SQL"
+      ],
+      "jobs": 117,
+      "companies": 71
+    },
+    {
+      "skills": [
+        "C",
+        "Linux"
+      ],
+      "jobs": 102,
+      "companies": 55
+    },
+    {
+      "skills": [
+        "C++",
+        "Linux",
+        "Python"
+      ],
+      "jobs": 98,
+      "companies": 37
+    },
+    {
+      "skills": [
+        "Git",
+        "Linux"
+      ],
+      "jobs": 98,
+      "companies": 57
+    },
+    {
+      "skills": [
+        "AI编程助手",
+        "编程语言"
+      ],
+      "jobs": 95,
+      "companies": 31
+    },
+    {
+      "skills": [
+        "C",
+        "MATLAB"
+      ],
+      "jobs": 84,
+      "companies": 39
+    },
+    {
+      "skills": [
+        "Bash",
+        "Linux"
+      ],
+      "jobs": 80,
+      "companies": 46
+    },
+    {
+      "skills": [
+        "Linux",
+        "TCP/IP"
+      ],
+      "jobs": 71,
+      "companies": 44
+    },
+    {
+      "skills": [
+        "C",
+        "Python"
+      ],
+      "jobs": 70,
+      "companies": 43
+    },
+    {
+      "skills": [
+        "算法与数据结构",
+        "编程语言"
+      ],
+      "jobs": 67,
+      "companies": 10
+    },
+    {
+      "skills": [
+        "Linux",
+        "SQL"
+      ],
+      "jobs": 56,
+      "companies": 41
+    },
+    {
+      "skills": [
+        "Docker",
+        "Linux"
+      ],
+      "jobs": 54,
+      "companies": 42
+    },
+    {
+      "skills": [
+        "AI编程助手",
+        "Python"
+      ],
+      "jobs": 51,
+      "companies": 30
+    },
+    {
+      "skills": [
+        "Git",
+        "Python"
+      ],
+      "jobs": 50,
+      "companies": 33
+    },
+    {
+      "skills": [
+        "Bash",
+        "Python"
+      ],
+      "jobs": 49,
+      "companies": 29
+    },
+    {
+      "skills": [
+        "Linux",
+        "PyTorch"
+      ],
+      "jobs": 49,
+      "companies": 27
+    },
+    {
+      "skills": [
+        "Excel",
+        "SQL"
+      ],
+      "jobs": 48,
+      "companies": 33
+    },
+    {
+      "skills": [
+        "SQL",
+        "编程语言"
+      ],
+      "jobs": 46,
+      "companies": 30
+    },
+    {
+      "skills": [
+        "CSS",
+        "HTML"
+      ],
+      "jobs": 45,
+      "companies": 21
+    },
+    {
+      "skills": [
+        "Python",
+        "编程语言"
+      ],
+      "jobs": 45,
+      "companies": 26
+    },
+    {
+      "skills": [
+        "Docker",
+        "Kubernetes"
+      ],
+      "jobs": 43,
+      "companies": 33
+    },
+    {
+      "skills": [
+        "Linux",
+        "MySQL"
+      ],
+      "jobs": 43,
+      "companies": 25
+    },
+    {
+      "skills": [
+        "Kubernetes",
+        "Linux"
+      ],
+      "jobs": 41,
+      "companies": 29
+    },
+    {
+      "skills": [
+        "AUTOSAR",
+        "C"
+      ],
+      "jobs": 39,
+      "companies": 20
+    },
+    {
+      "skills": [
+        "Docker",
+        "Python"
+      ],
+      "jobs": 39,
+      "companies": 29
+    },
+    {
+      "skills": [
+        "Git",
+        "Linux",
+        "Python"
+      ],
+      "jobs": 38,
+      "companies": 26
+    },
+    {
+      "skills": [
+        "Java",
+        "Python"
+      ],
+      "jobs": 38,
+      "companies": 32
+    },
+    {
+      "skills": [
+        "Linux",
+        "PyTorch",
+        "Python"
+      ],
+      "jobs": 38,
+      "companies": 21
+    },
+    {
+      "skills": [
+        "Android",
+        "Java"
+      ],
+      "jobs": 37,
+      "companies": 27
+    },
+    {
+      "skills": [
+        "C++",
+        "PyTorch"
+      ],
+      "jobs": 37,
+      "companies": 24
+    },
+    {
+      "skills": [
+        "MATLAB",
+        "Python"
+      ],
+      "jobs": 36,
+      "companies": 18
+    },
+    {
+      "skills": [
+        "C++",
+        "PyTorch",
+        "Python"
+      ],
+      "jobs": 35,
+      "companies": 22
+    },
+    {
+      "skills": [
+        "Bash",
+        "Linux",
+        "Python"
+      ],
+      "jobs": 33,
+      "companies": 19
+    },
+    {
+      "skills": [
+        "HTML",
+        "JavaScript"
+      ],
+      "jobs": 32,
+      "companies": 19
+    },
+    {
+      "skills": [
+        "Python",
+        "算法与数据结构"
+      ],
+      "jobs": 32,
+      "companies": 13
+    },
+    {
+      "skills": [
+        "Go",
+        "Linux"
+      ],
+      "jobs": 31,
+      "companies": 11
+    },
+    {
+      "skills": [
+        "Java",
+        "SQL"
+      ],
+      "jobs": 31,
+      "companies": 23
+    },
+    {
+      "skills": [
+        "CSS",
+        "HTML",
+        "JavaScript"
+      ],
+      "jobs": 30,
+      "companies": 18
+    },
+    {
+      "skills": [
+        "CSS",
+        "JavaScript"
+      ],
+      "jobs": 30,
+      "companies": 18
+    },
+    {
+      "skills": [
+        "Java",
+        "MySQL"
+      ],
+      "jobs": 30,
+      "companies": 20
+    }
+  ],
+  "rules": [
+    {
+      "first": "PyTorch",
+      "second": "Python",
+      "jobs": 294,
+      "companies": 89,
+      "base_jobs": 483,
+      "confidence": 0.6086956521739131,
+      "lift": 3.3406335319848517,
+      "support": 0.03617125984251968,
+      "transactions": 8128
+    },
+    {
+      "first": "Python",
+      "second": "PyTorch",
+      "jobs": 294,
+      "companies": 89,
+      "base_jobs": 1481,
+      "confidence": 0.19851451721809588,
+      "lift": 3.3406335319848517,
+      "support": 0.03617125984251968,
+      "transactions": 8128
+    },
+    {
+      "first": "C++",
+      "second": "Python",
+      "jobs": 267,
+      "companies": 99,
+      "base_jobs": 763,
+      "confidence": 0.34993446920052423,
+      "lift": 1.9205046358284004,
+      "support": 0.032849409448818895,
+      "transactions": 8128
+    },
+    {
+      "first": "Python",
+      "second": "C++",
+      "jobs": 267,
+      "companies": 99,
+      "base_jobs": 1481,
+      "confidence": 0.18028359216745443,
+      "lift": 1.9205046358284004,
+      "support": 0.032849409448818895,
+      "transactions": 8128
+    },
+    {
+      "first": "Linux",
+      "second": "Python",
+      "jobs": 261,
+      "companies": 113,
+      "base_jobs": 2388,
+      "confidence": 0.1092964824120603,
+      "lift": 0.5998391688353991,
+      "support": 0.03211122047244094,
+      "transactions": 8128
+    },
+    {
+      "first": "Python",
+      "second": "Linux",
+      "jobs": 261,
+      "companies": 113,
+      "base_jobs": 1481,
+      "confidence": 0.1762322754895341,
+      "lift": 0.5998391688353991,
+      "support": 0.03211122047244094,
+      "transactions": 8128
+    },
+    {
+      "first": "C++",
+      "second": "Linux",
+      "jobs": 232,
+      "companies": 84,
+      "base_jobs": 763,
+      "confidence": 0.3040629095674967,
+      "lift": 1.0349343923637409,
+      "support": 0.028543307086614175,
+      "transactions": 8128
+    },
+    {
+      "first": "Linux",
+      "second": "C++",
+      "jobs": 232,
+      "companies": 84,
+      "base_jobs": 2388,
+      "confidence": 0.09715242881072027,
+      "lift": 1.0349343923637409,
+      "support": 0.028543307086614175,
+      "transactions": 8128
+    },
+    {
+      "first": "Linux",
+      "second": "编程语言",
+      "jobs": 146,
+      "companies": 67,
+      "base_jobs": 2388,
+      "confidence": 0.06113902847571189,
+      "lift": 0.24613076941584264,
+      "support": 0.01796259842519685,
+      "transactions": 8128
+    },
+    {
+      "first": "编程语言",
+      "second": "Linux",
+      "jobs": 146,
+      "companies": 67,
+      "base_jobs": 2019,
+      "confidence": 0.07231302625061913,
+      "lift": 0.24613076941584264,
+      "support": 0.01796259842519685,
+      "transactions": 8128
+    },
+    {
+      "first": "C",
+      "second": "C++",
+      "jobs": 122,
+      "companies": 67,
+      "base_jobs": 784,
+      "confidence": 0.1556122448979592,
+      "lift": 1.657688501350737,
+      "support": 0.015009842519685039,
+      "transactions": 8128
+    },
+    {
+      "first": "C++",
+      "second": "C",
+      "jobs": 122,
+      "companies": 67,
+      "base_jobs": 763,
+      "confidence": 0.1598951507208388,
+      "lift": 1.657688501350737,
+      "support": 0.015009842519685039,
+      "transactions": 8128
+    },
+    {
+      "first": "Python",
+      "second": "SQL",
+      "jobs": 117,
+      "companies": 71,
+      "base_jobs": 1481,
+      "confidence": 0.07900067521944631,
+      "lift": 1.1445944530903025,
+      "support": 0.01439468503937008,
+      "transactions": 8128
+    },
+    {
+      "first": "SQL",
+      "second": "Python",
+      "jobs": 117,
+      "companies": 71,
+      "base_jobs": 561,
+      "confidence": 0.20855614973262032,
+      "lift": 1.1445944530903025,
+      "support": 0.01439468503937008,
+      "transactions": 8128
+    },
+    {
+      "first": "C",
+      "second": "Linux",
+      "jobs": 102,
+      "companies": 55,
+      "base_jobs": 784,
+      "confidence": 0.13010204081632654,
+      "lift": 0.44282637678186854,
+      "support": 0.012549212598425197,
+      "transactions": 8128
+    },
+    {
+      "first": "Linux",
+      "second": "C",
+      "jobs": 102,
+      "companies": 55,
+      "base_jobs": 2388,
+      "confidence": 0.04271356783919598,
+      "lift": 0.44282637678186854,
+      "support": 0.012549212598425197,
+      "transactions": 8128
+    },
+    {
+      "first": "Git",
+      "second": "Linux",
+      "jobs": 98,
+      "companies": 57,
+      "base_jobs": 165,
+      "confidence": 0.593939393939394,
+      "lift": 2.0215826607786407,
+      "support": 0.012057086614173228,
+      "transactions": 8128
+    },
+    {
+      "first": "Linux",
+      "second": "Git",
+      "jobs": 98,
+      "companies": 57,
+      "base_jobs": 2388,
+      "confidence": 0.04103852596314908,
+      "lift": 2.0215826607786407,
+      "support": 0.012057086614173228,
+      "transactions": 8128
+    },
+    {
+      "first": "AI编程助手",
+      "second": "编程语言",
+      "jobs": 95,
+      "companies": 31,
+      "base_jobs": 347,
+      "confidence": 0.2737752161383285,
+      "lift": 1.1021520340625728,
+      "support": 0.011687992125984252,
+      "transactions": 8128
+    },
+    {
+      "first": "编程语言",
+      "second": "AI编程助手",
+      "jobs": 95,
+      "companies": 31,
+      "base_jobs": 2019,
+      "confidence": 0.0470529965329371,
+      "lift": 1.1021520340625728,
+      "support": 0.011687992125984252,
+      "transactions": 8128
+    },
+    {
+      "first": "C",
+      "second": "MATLAB",
+      "jobs": 84,
+      "companies": 39,
+      "base_jobs": 784,
+      "confidence": 0.10714285714285714,
+      "lift": 4.031746031746032,
+      "support": 0.01033464566929134,
+      "transactions": 8128
+    },
+    {
+      "first": "MATLAB",
+      "second": "C",
+      "jobs": 84,
+      "companies": 39,
+      "base_jobs": 216,
+      "confidence": 0.3888888888888889,
+      "lift": 4.031746031746032,
+      "support": 0.01033464566929134,
+      "transactions": 8128
+    },
+    {
+      "first": "Bash",
+      "second": "Linux",
+      "jobs": 80,
+      "companies": 46,
+      "base_jobs": 102,
+      "confidence": 0.7843137254901961,
+      "lift": 2.6695569350018062,
+      "support": 0.00984251968503937,
+      "transactions": 8128
+    },
+    {
+      "first": "Linux",
+      "second": "Bash",
+      "jobs": 80,
+      "companies": 46,
+      "base_jobs": 2388,
+      "confidence": 0.03350083752093802,
+      "lift": 2.6695569350018062,
+      "support": 0.00984251968503937,
+      "transactions": 8128
+    },
+    {
+      "first": "Linux",
+      "second": "TCP/IP",
+      "jobs": 71,
+      "companies": 44,
+      "base_jobs": 2388,
+      "confidence": 0.029731993299832497,
+      "lift": 1.5692314385781723,
+      "support": 0.008735236220472441,
+      "transactions": 8128
+    },
+    {
+      "first": "TCP/IP",
+      "second": "Linux",
+      "jobs": 71,
+      "companies": 44,
+      "base_jobs": 154,
+      "confidence": 0.461038961038961,
+      "lift": 1.5692314385781723,
+      "support": 0.008735236220472441,
+      "transactions": 8128
+    },
+    {
+      "first": "C",
+      "second": "Python",
+      "jobs": 70,
+      "companies": 43,
+      "base_jobs": 784,
+      "confidence": 0.08928571428571429,
+      "lift": 0.4900163981865535,
+      "support": 0.00861220472440945,
+      "transactions": 8128
+    },
+    {
+      "first": "Python",
+      "second": "C",
+      "jobs": 70,
+      "companies": 43,
+      "base_jobs": 1481,
+      "confidence": 0.04726536124240378,
+      "lift": 0.4900163981865535,
+      "support": 0.00861220472440945,
+      "transactions": 8128
+    },
+    {
+      "first": "算法与数据结构",
+      "second": "编程语言",
+      "jobs": 67,
+      "companies": 10,
+      "base_jobs": 179,
+      "confidence": 0.3743016759776536,
+      "lift": 1.5068469650056309,
+      "support": 0.008243110236220472,
+      "transactions": 8128
+    },
+    {
+      "first": "编程语言",
+      "second": "算法与数据结构",
+      "jobs": 67,
+      "companies": 10,
+      "base_jobs": 2019,
+      "confidence": 0.03318474492322932,
+      "lift": 1.5068469650056309,
+      "support": 0.008243110236220472,
+      "transactions": 8128
+    },
+    {
+      "first": "Linux",
+      "second": "SQL",
+      "jobs": 56,
+      "companies": 41,
+      "base_jobs": 2388,
+      "confidence": 0.023450586264656615,
+      "lift": 0.33976179172750265,
+      "support": 0.006889763779527559,
+      "transactions": 8128
+    },
+    {
+      "first": "SQL",
+      "second": "Linux",
+      "jobs": 56,
+      "companies": 41,
+      "base_jobs": 561,
+      "confidence": 0.09982174688057041,
+      "lift": 0.33976179172750265,
+      "support": 0.006889763779527559,
+      "transactions": 8128
+    },
+    {
+      "first": "Docker",
+      "second": "Linux",
+      "jobs": 54,
+      "companies": 42,
+      "base_jobs": 87,
+      "confidence": 0.6206896551724138,
+      "lift": 2.1126321261479815,
+      "support": 0.006643700787401575,
+      "transactions": 8128
+    },
+    {
+      "first": "Linux",
+      "second": "Docker",
+      "jobs": 54,
+      "companies": 42,
+      "base_jobs": 2388,
+      "confidence": 0.022613065326633167,
+      "lift": 2.1126321261479815,
+      "support": 0.006643700787401575,
+      "transactions": 8128
+    },
+    {
+      "first": "AI编程助手",
+      "second": "Python",
+      "jobs": 51,
+      "companies": 30,
+      "base_jobs": 347,
+      "confidence": 0.14697406340057637,
+      "lift": 0.806620653153197,
+      "support": 0.0062746062992125986,
+      "transactions": 8128
+    },
+    {
+      "first": "Python",
+      "second": "AI编程助手",
+      "jobs": 51,
+      "companies": 30,
+      "base_jobs": 1481,
+      "confidence": 0.03443619176232275,
+      "lift": 0.806620653153197,
+      "support": 0.0062746062992125986,
+      "transactions": 8128
+    },
+    {
+      "first": "Git",
+      "second": "Python",
+      "jobs": 50,
+      "companies": 33,
+      "base_jobs": 165,
+      "confidence": 0.30303030303030304,
+      "lift": 1.6630859574816361,
+      "support": 0.006151574803149607,
+      "transactions": 8128
+    },
+    {
+      "first": "Python",
+      "second": "Git",
+      "jobs": 50,
+      "companies": 33,
+      "base_jobs": 1481,
+      "confidence": 0.0337609723160027,
+      "lift": 1.6630859574816361,
+      "support": 0.006151574803149607,
+      "transactions": 8128
+    },
+    {
+      "first": "Bash",
+      "second": "Python",
+      "jobs": 49,
+      "companies": 29,
+      "base_jobs": 102,
+      "confidence": 0.4803921568627451,
+      "lift": 2.636480385537064,
+      "support": 0.006028543307086614,
+      "transactions": 8128
+    },
+    {
+      "first": "Python",
+      "second": "Bash",
+      "jobs": 49,
+      "companies": 29,
+      "base_jobs": 1481,
+      "confidence": 0.03308575286968265,
+      "lift": 2.636480385537064,
+      "support": 0.006028543307086614,
+      "transactions": 8128
+    },
+    {
+      "first": "Linux",
+      "second": "PyTorch",
+      "jobs": 49,
+      "companies": 27,
+      "base_jobs": 2388,
+      "confidence": 0.02051926298157454,
+      "lift": 0.34530138615784234,
+      "support": 0.006028543307086614,
+      "transactions": 8128
+    },
+    {
+      "first": "PyTorch",
+      "second": "Linux",
+      "jobs": 49,
+      "companies": 27,
+      "base_jobs": 483,
+      "confidence": 0.10144927536231885,
+      "lift": 0.34530138615784234,
+      "support": 0.006028543307086614,
+      "transactions": 8128
+    },
+    {
+      "first": "Excel",
+      "second": "SQL",
+      "jobs": 48,
+      "companies": 33,
+      "base_jobs": 178,
+      "confidence": 0.2696629213483146,
+      "lift": 3.9069879228504476,
+      "support": 0.005905511811023622,
+      "transactions": 8128
+    },
+    {
+      "first": "SQL",
+      "second": "Excel",
+      "jobs": 48,
+      "companies": 33,
+      "base_jobs": 561,
+      "confidence": 0.0855614973262032,
+      "lift": 3.9069879228504476,
+      "support": 0.005905511811023622,
+      "transactions": 8128
+    },
+    {
+      "first": "SQL",
+      "second": "编程语言",
+      "jobs": 46,
+      "companies": 30,
+      "base_jobs": 561,
+      "confidence": 0.08199643493761141,
+      "lift": 0.3300975845333856,
+      "support": 0.005659448818897638,
+      "transactions": 8128
+    },
+    {
+      "first": "编程语言",
+      "second": "SQL",
+      "jobs": 46,
+      "companies": 30,
+      "base_jobs": 2019,
+      "confidence": 0.022783556215948488,
+      "lift": 0.3300975845333856,
+      "support": 0.005659448818897638,
+      "transactions": 8128
+    },
+    {
+      "first": "CSS",
+      "second": "HTML",
+      "jobs": 45,
+      "companies": 21,
+      "base_jobs": 54,
+      "confidence": 0.8333333333333334,
+      "lift": 135.46666666666667,
+      "support": 0.005536417322834645,
+      "transactions": 8128
+    },
+    {
+      "first": "HTML",
+      "second": "CSS",
+      "jobs": 45,
+      "companies": 21,
+      "base_jobs": 50,
+      "confidence": 0.9,
+      "lift": 135.46666666666667,
+      "support": 0.005536417322834645,
+      "transactions": 8128
+    },
+    {
+      "first": "Python",
+      "second": "编程语言",
+      "jobs": 45,
+      "companies": 26,
+      "base_jobs": 1481,
+      "confidence": 0.03038487508440243,
+      "lift": 0.12232207265280978,
+      "support": 0.005536417322834645,
+      "transactions": 8128
+    },
+    {
+      "first": "编程语言",
+      "second": "Python",
+      "jobs": 45,
+      "companies": 26,
+      "base_jobs": 2019,
+      "confidence": 0.022288261515601784,
+      "lift": 0.12232207265280978,
+      "support": 0.005536417322834645,
+      "transactions": 8128
+    },
+    {
+      "first": "Docker",
+      "second": "Kubernetes",
+      "jobs": 43,
+      "companies": 33,
+      "base_jobs": 87,
+      "confidence": 0.4942528735632184,
+      "lift": 34.93293353323338,
+      "support": 0.0052903543307086616,
+      "transactions": 8128
+    },
+    {
+      "first": "Kubernetes",
+      "second": "Docker",
+      "jobs": 43,
+      "companies": 33,
+      "base_jobs": 115,
+      "confidence": 0.3739130434782609,
+      "lift": 34.93293353323338,
+      "support": 0.0052903543307086616,
+      "transactions": 8128
+    },
+    {
+      "first": "Linux",
+      "second": "MySQL",
+      "jobs": 43,
+      "companies": 25,
+      "base_jobs": 2388,
+      "confidence": 0.018006700167504188,
+      "lift": 1.2952076014289737,
+      "support": 0.0052903543307086616,
+      "transactions": 8128
+    },
+    {
+      "first": "MySQL",
+      "second": "Linux",
+      "jobs": 43,
+      "companies": 25,
+      "base_jobs": 113,
+      "confidence": 0.3805309734513274,
+      "lift": 1.2952076014289737,
+      "support": 0.0052903543307086616,
+      "transactions": 8128
+    },
+    {
+      "first": "Kubernetes",
+      "second": "Linux",
+      "jobs": 41,
+      "companies": 29,
+      "base_jobs": 115,
+      "confidence": 0.3565217391304348,
+      "lift": 1.2134877284975603,
+      "support": 0.005044291338582677,
+      "transactions": 8128
+    },
+    {
+      "first": "Linux",
+      "second": "Kubernetes",
+      "jobs": 41,
+      "companies": 29,
+      "base_jobs": 2388,
+      "confidence": 0.017169179229480736,
+      "lift": 1.2134877284975603,
+      "support": 0.005044291338582677,
+      "transactions": 8128
+    },
+    {
+      "first": "AUTOSAR",
+      "second": "C",
+      "jobs": 39,
+      "companies": 20,
+      "base_jobs": 104,
+      "confidence": 0.375,
+      "lift": 3.8877551020408165,
+      "support": 0.004798228346456693,
+      "transactions": 8128
+    },
+    {
+      "first": "C",
+      "second": "AUTOSAR",
+      "jobs": 39,
+      "companies": 20,
+      "base_jobs": 784,
+      "confidence": 0.04974489795918367,
+      "lift": 3.8877551020408165,
+      "support": 0.004798228346456693,
+      "transactions": 8128
+    },
+    {
+      "first": "Docker",
+      "second": "Python",
+      "jobs": 39,
+      "companies": 29,
+      "base_jobs": 87,
+      "confidence": 0.4482758620689655,
+      "lift": 2.4602202612400754,
+      "support": 0.004798228346456693,
+      "transactions": 8128
+    },
+    {
+      "first": "Python",
+      "second": "Docker",
+      "jobs": 39,
+      "companies": 29,
+      "base_jobs": 1481,
+      "confidence": 0.02633355840648211,
+      "lift": 2.4602202612400754,
+      "support": 0.004798228346456693,
+      "transactions": 8128
+    },
+    {
+      "first": "Java",
+      "second": "Python",
+      "jobs": 38,
+      "companies": 32,
+      "base_jobs": 300,
+      "confidence": 0.12666666666666668,
+      "lift": 0.6951699302273239,
+      "support": 0.004675196850393701,
+      "transactions": 8128
+    },
+    {
+      "first": "Python",
+      "second": "Java",
+      "jobs": 38,
+      "companies": 32,
+      "base_jobs": 1481,
+      "confidence": 0.025658338960162053,
+      "lift": 0.6951699302273239,
+      "support": 0.004675196850393701,
+      "transactions": 8128
+    },
+    {
+      "first": "Android",
+      "second": "Java",
+      "jobs": 37,
+      "companies": 27,
+      "base_jobs": 152,
+      "confidence": 0.24342105263157895,
+      "lift": 6.595087719298245,
+      "support": 0.004552165354330708,
+      "transactions": 8128
+    },
+    {
+      "first": "Java",
+      "second": "Android",
+      "jobs": 37,
+      "companies": 27,
+      "base_jobs": 300,
+      "confidence": 0.12333333333333334,
+      "lift": 6.595087719298245,
+      "support": 0.004552165354330708,
+      "transactions": 8128
+    },
+    {
+      "first": "C++",
+      "second": "PyTorch",
+      "jobs": 37,
+      "companies": 24,
+      "base_jobs": 763,
+      "confidence": 0.04849279161205767,
+      "lift": 0.8160443275834466,
+      "support": 0.004552165354330708,
+      "transactions": 8128
+    },
+    {
+      "first": "PyTorch",
+      "second": "C++",
+      "jobs": 37,
+      "companies": 24,
+      "base_jobs": 483,
+      "confidence": 0.07660455486542443,
+      "lift": 0.8160443275834466,
+      "support": 0.004552165354330708,
+      "transactions": 8128
+    },
+    {
+      "first": "MATLAB",
+      "second": "Python",
+      "jobs": 36,
+      "companies": 18,
+      "base_jobs": 216,
+      "confidence": 0.16666666666666666,
+      "lift": 0.9146972766148999,
+      "support": 0.0044291338582677165,
+      "transactions": 8128
+    },
+    {
+      "first": "Python",
+      "second": "MATLAB",
+      "jobs": 36,
+      "companies": 18,
+      "base_jobs": 1481,
+      "confidence": 0.024307900067521943,
+      "lift": 0.9146972766148999,
+      "support": 0.0044291338582677165,
+      "transactions": 8128
+    },
+    {
+      "first": "HTML",
+      "second": "JavaScript",
+      "jobs": 32,
+      "companies": 19,
+      "base_jobs": 50,
+      "confidence": 0.64,
+      "lift": 86.69866666666667,
+      "support": 0.003937007874015748,
+      "transactions": 8128
+    },
+    {
+      "first": "JavaScript",
+      "second": "HTML",
+      "jobs": 32,
+      "companies": 19,
+      "base_jobs": 60,
+      "confidence": 0.5333333333333333,
+      "lift": 86.69866666666667,
+      "support": 0.003937007874015748,
+      "transactions": 8128
+    },
+    {
+      "first": "Python",
+      "second": "算法与数据结构",
+      "jobs": 32,
+      "companies": 13,
+      "base_jobs": 1481,
+      "confidence": 0.02160702228224173,
+      "lift": 0.9811278050841383,
+      "support": 0.003937007874015748,
+      "transactions": 8128
+    },
+    {
+      "first": "算法与数据结构",
+      "second": "Python",
+      "jobs": 32,
+      "companies": 13,
+      "base_jobs": 179,
+      "confidence": 0.1787709497206704,
+      "lift": 0.9811278050841383,
+      "support": 0.003937007874015748,
+      "transactions": 8128
+    },
+    {
+      "first": "Go",
+      "second": "Linux",
+      "jobs": 31,
+      "companies": 11,
+      "base_jobs": 77,
+      "confidence": 0.4025974025974026,
+      "lift": 1.3703147773499533,
+      "support": 0.003813976377952756,
+      "transactions": 8128
+    },
+    {
+      "first": "Linux",
+      "second": "Go",
+      "jobs": 31,
+      "companies": 11,
+      "base_jobs": 2388,
+      "confidence": 0.012981574539363484,
+      "lift": 1.3703147773499533,
+      "support": 0.003813976377952756,
+      "transactions": 8128
+    },
+    {
+      "first": "Java",
+      "second": "SQL",
+      "jobs": 31,
+      "companies": 23,
+      "base_jobs": 300,
+      "confidence": 0.10333333333333333,
+      "lift": 1.4971360665478313,
+      "support": 0.003813976377952756,
+      "transactions": 8128
+    },
+    {
+      "first": "SQL",
+      "second": "Java",
+      "jobs": 31,
+      "companies": 23,
+      "base_jobs": 561,
+      "confidence": 0.05525846702317291,
+      "lift": 1.4971360665478313,
+      "support": 0.003813976377952756,
+      "transactions": 8128
+    },
+    {
+      "first": "CSS",
+      "second": "JavaScript",
+      "jobs": 30,
+      "companies": 18,
+      "base_jobs": 54,
+      "confidence": 0.5555555555555556,
+      "lift": 75.25925925925925,
+      "support": 0.0036909448818897637,
+      "transactions": 8128
+    },
+    {
+      "first": "JavaScript",
+      "second": "CSS",
+      "jobs": 30,
+      "companies": 18,
+      "base_jobs": 60,
+      "confidence": 0.5,
+      "lift": 75.25925925925925,
+      "support": 0.0036909448818897637,
+      "transactions": 8128
+    },
+    {
+      "first": "Java",
+      "second": "MySQL",
+      "jobs": 30,
+      "companies": 20,
+      "base_jobs": 300,
+      "confidence": 0.1,
+      "lift": 7.192920353982301,
+      "support": 0.0036909448818897637,
+      "transactions": 8128
+    },
+    {
+      "first": "MySQL",
+      "second": "Java",
+      "jobs": 30,
+      "companies": 20,
+      "base_jobs": 113,
+      "confidence": 0.26548672566371684,
+      "lift": 7.192920353982301,
+      "support": 0.0036909448818897637,
+      "transactions": 8128
+    }
+  ]
+}

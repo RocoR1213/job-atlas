@@ -57,6 +57,8 @@ def validate_screen(db, directory):
 
 
 def run(archive):
+    if not archive.is_file():
+        raise SystemExit(f"未找到原始快照 {archive}。可用 --archive 指定 JobRadar-{raw.DAY}.zip 的路径。")
     RAW.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".snapshot-", dir=RAW.parent.parent) as temp:
         temp = Path(temp)

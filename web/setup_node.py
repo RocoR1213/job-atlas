@@ -18,7 +18,9 @@ def install():
     if not target.exists():
         with tempfile.TemporaryDirectory(dir=TOOLS) as temp:
             archive = Path(temp) / f"{NAME}.zip"
-            with urllib.request.urlopen(f"https://nodejs.org/dist/v{VERSION}/{archive.name}", timeout=120) as src:
+            url = f"https://repo.huaweicloud.com/nodejs/v{VERSION}/{archive.name}"
+            request = urllib.request.Request(url, headers={"User-Agent": "Job-Atlas/1.0"})
+            with urllib.request.urlopen(request, timeout=120) as src:
                 with archive.open("wb") as dst:
                     shutil.copyfileobj(src, dst)
             with archive.open("rb") as src:
@@ -27,8 +29,8 @@ def install():
             with zipfile.ZipFile(archive) as package:
                 package.extractall(temp)
             (Path(temp) / NAME).rename(target)
-    print(target / "node.exe")
+    return target
 
 
 if __name__ == "__main__":
-    install()
+    print(install() / "node.exe")

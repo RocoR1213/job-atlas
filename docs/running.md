@@ -1,55 +1,30 @@
 # Job Atlas 运行指南
 
-[返回项目首页](../README.md) · [数据准备](#数据准备) · [本地运行](#本地运行) · [集群作业](#集群作业)
-
-已有发布数据时，完成前两节即可浏览四个页面。要从原始快照生成数据，请继续阅读集群作业部分。下文的 PowerShell 命令均在仓库根目录执行。
-
-## 数据准备
-
-网站读取发布后的 Parquet 表和 FP-Growth 结果。以 2026 年 11 月 20 日快照为例，文件布局如下。
-
-| 路径 | 用途 |
-| --- | --- |
-| `data/published/CURRENT` | 当前发布目录名，现用 `e238eba66ce6187eac5c-availability-v1` |
-| `data/published/<版本>/` | `manifest.json` 及其中列出的 Parquet 表 |
-| `api/association_data/<关联版本>.json` | FP-Growth 输出。现用版只更新实习门槛，沿用 `e238eba66ce6187eac5c-pool-v3-e1.json` |
-
-将发布表放在其他目录时，设置环境变量 `JOB_ATLAS_PUBLISHED`，指向包含 `CURRENT` 的目录。
+[项目首页](../README.md) · [本地运行](#本地运行) · [数据快照](#数据快照) · [集群作业](#集群作业)
 
 ## 本地运行
 
-### 安装依赖并构建前端
-
-以下命令使用 Windows x64 和 Python 3.12。`web/setup_node.py` 会将 Node.js 24.22.3 安装到项目内的 `.tools/`。
+在 Windows x64 上安装 Python 3.12，解压源码包或克隆仓库。在包含 `start.py` 的目录打开 PowerShell，执行以下命令。
 
 ```powershell
-chcp 65001 > $null
-[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-$OutputEncoding = [Console]::OutputEncoding
-py -3.12 -m venv .venv
-$python = '.\.venv\Scripts\python.exe'
-& $python -m pip install -i https://repo.huaweicloud.com/repository/pypi/simple -r pipeline/requirements-compute.txt -r pipeline/requirements-query.txt
-& $python -X utf8 web/setup_node.py
-$nodeDir = (Resolve-Path '.tools/node-v24.22.3-win-x64').Path
-$env:Path = "$nodeDir;$env:Path"
-$env:npm_config_cache = Join-Path $PWD '.tools/npm-cache'
-npm.cmd --prefix web ci --no-fund --no-audit
-npm.cmd --prefix web run build
-node web/check.mjs
+py -3.12 -X utf8 start.py
 ```
 
-### 启动网站
+首次启动会创建 `.venv/`，通过华为云镜像安装 Python 依赖、Node.js 24.22.3 和前端依赖，再用 Vite 构建页面。程序从本地读取岗位快照，启动后可直接访问四个页面。
 
-```powershell
-.\.venv\Scripts\python.exe -X utf8 -m uvicorn api.main:app --host 127.0.0.1 --port 28055
-```
+[城市岗位地图](http://127.0.0.1:28055/#market) · [AI 需求专题](http://127.0.0.1:28055/#ai) · [企业技能共现](http://127.0.0.1:28055/#associations) · [岗位技能补足](http://127.0.0.1:28055/#personal)
 
-打开[城市岗位地图](http://127.0.0.1:28055/#market)、[AI 需求专题](http://127.0.0.1:28055/#ai)、[企业技能共现](http://127.0.0.1:28055/#associations)或[岗位技能补足](http://127.0.0.1:28055/#personal)。
+按 `Ctrl+C` 停止服务。再次运行同一条命令即可启动。当前端文件和依赖清单没有变化时，程序复用已有环境和构建结果。
+
+| 场景 | 命令 |
+| --- | --- |
+| 使用其他端口 | `py -3.12 -X utf8 start.py --port 8080` |
+| 只安装依赖并构建页面 | `py -3.12 -X utf8 start.py --prepare-only` |
 
 <details>
 <summary>前端开发、浏览器检查与 SSH 转发</summary>
 
-在第二个 PowerShell 窗口连接本地 API 并启动 Vite。
+保持本地服务运行，在第二个 PowerShell 窗口启动 Vite。开发服务器会把 API 请求转发到本地 28055 端口。
 
 ```powershell
 $env:Path = (Resolve-Path '.tools/node-v24.22.3-win-x64').Path + ';' + $env:Path
@@ -57,9 +32,9 @@ $env:JOB_ATLAS_API = 'http://127.0.0.1:28055'
 npm.cmd --prefix web run dev
 ```
 
-已有网站运行时，用 `node web/check_pages.mjs` 检查四个页面。`ATLAS_URL` 可指定服务地址，`CHROME_PATH` 可指定浏览器路径。
+使用 `node web/check.mjs` 检查构建产物，使用 `node web/check_pages.mjs` 在 Chrome 中检查四个页面。可通过 `ATLAS_URL` 指定服务地址，通过 `CHROME_PATH` 指定浏览器路径。
 
-如果网站已部署在 master，且本机已配置 SSH 别名 `bigdata-master`，可通过端口转发访问。请先释放本地 28055 端口。
+若网站已部署在 master，且本机已配置 SSH 别名 `bigdata-master`，也可以先停止本地服务，再通过端口转发访问集群上的网站。
 
 ```powershell
 ssh -N -L 127.0.0.1:28055:127.0.0.1:8055 bigdata-master
@@ -67,19 +42,42 @@ ssh -N -L 127.0.0.1:28055:127.0.0.1:8055 bigdata-master
 
 </details>
 
-## 集群作业
+## 数据快照
 
-已有发布数据时可以跳过本节。以下步骤用于从 JobRadar 原始快照构建网站所需的岗位表和技能共现结果。
+项目采用 [JobRadar](https://github.com/lijiaqi-AI-Product-Manager/job_radar) 2026 年 11 月 20 日的招聘数据。查询版本为 `e238eba66ce6187eac5c-availability-v1`。
 
-### 导入快照
+| 数据 | 随附位置 | 用途 |
+| --- | --- | --- |
+| 查询快照 | GitHub 和源码包中的 `snapshot/` | 直接运行网站，查询岗位、城市和招聘摘录，计算技能补足收益 |
+| 原始快照 | 本地源码包中的 `data/snapshots/JobRadar-2026-11-20.zip` | 在本机查看完整招聘正文，或从 SQLite 源表开始处理数据 |
 
-在 Windows 上运行以下命令。将 `--archive` 改为本机的快照文件路径。
+### 网站如何读取数据
+
+`snapshot/CURRENT` 指向版本目录。目录中的六张 Parquet 表覆盖岗位、招聘来源、原始地点、规范地区映射、行政区划和 AI 工具用法。`associations.json` 保存 FP-Growth 挖掘的技能组合与有向规则。个人推荐由接口根据用户条件实时计算。
+
+岗位详情展示命中条件附近的短摘录和原招聘链接。查看完整正文时，按 [JobRadar 数据使用说明](https://github.com/lijiaqi-AI-Product-Manager/job_radar/blob/main/COMPLIANCE.md) 在本机导入原始快照。
+
+### 导入原始快照（可选）
+
+完成首次启动或执行 `start.py --prepare-only` 后，在项目根目录运行以下命令。本地源码包已包含默认路径下的 ZIP。使用 GitHub 版时，可将同一批次的原始 ZIP 放到该路径，或在命令末尾加上 `--archive "文件路径"`。
 
 ```powershell
-.\.venv\Scripts\python.exe -X utf8 -m pipeline.import_snapshot run --archive '..\数据快照\JobRadar-2026-11-20.zip'
+.\.venv\Scripts\python.exe -X utf8 -m pipeline.import_snapshot run
 ```
 
-六张源表导出到 `data/raw/e238eba66ce6187eac5c/`，AI 相关原句保存在 `data/screening/`。将源码目录和 `data/raw/` 复制到集群 master，保留目录结构。
+导入程序将六张源表写入 `data/raw/e238eba66ce6187eac5c/`，将 AI 相关原句写入 `data/screening/`。再次打开岗位详情时，接口会按代表记录 ID 从 `job_text` 读取岗位职责和任职要求。
+
+### 切换数据版本
+
+API 依次选用环境变量 `JOB_ATLAS_PUBLISHED` 指定的目录、包含 `CURRENT` 的 `data/published/`、内置的 `snapshot/`。切换目录后重启服务。要在已有发布数据的机器上查看内置快照，可在启动前执行以下命令。
+
+```powershell
+$env:JOB_ATLAS_PUBLISHED = (Resolve-Path '.\snapshot').Path
+```
+
+## 集群作业
+
+需要重新清洗岗位、训练模型或挖掘技能组合时，先[导入原始快照](#导入原始快照可选)，再把项目源码和 `data/raw/` 复制到集群 master，保留目录结构。
 
 ### 生成岗位表
 
@@ -108,6 +106,16 @@ bash deploy/run_skill_release.sh build availability
 
 ### 连接网站
 
-本地运行时，复制最终版本目录及 `api/association_data/` 下对应的 JSON 文件，按[数据准备](#数据准备)设置 `CURRENT`。启动网站前确认其中的版本名与目录名一致。
+完整发布版的 `CURRENT` 指向包含 `manifest.json` 和 Parquet 表的版本目录。网站从 `api/association_data/` 读取对应的共现结果。当前版本沿用上一版岗位池的 `e238eba66ce6187eac5c-pool-v3-e1.json`。
 
-在原有云端环境发布时，先将 master 生成的共现文件同步到本机 `api/association_data/`。在本机执行 [publish_web.ps1](../deploy/publish_web.ps1) 上传页面和接口，再在 master 执行 `bash deploy/run_skill_release.sh activate availability` 切换网站使用的数据版本。
+在原有云端环境发布时，先将 master 生成的共现文件同步到本机 `api/association_data/`。在本机执行 [publish_web.ps1](../deploy/publish_web.ps1) 上传页面和接口，再在 master 执行 `bash deploy/run_skill_release.sh activate availability` 切换数据版本。
+
+### 导出查询快照
+
+完整发布版就绪后，在有权读取发布表和共现文件的机器上运行以下命令。示例使用项目内的 `data/published/` 和 `api/association_data/`。
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -m pipeline.export_snapshot --output data/query-snapshot
+```
+
+导出程序按 `CURRENT` 选择版本，只保留网站使用的字段，截取原句并遮蔽常见联系方式。可用 `--published` 和 `--associations` 指定两个输入目录。将 `JOB_ATLAS_PUBLISHED` 指向导出目录即可使用该快照。

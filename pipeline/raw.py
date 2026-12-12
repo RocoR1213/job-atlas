@@ -17,7 +17,7 @@ import pyarrow.parquet as pq
 ROOT = Path(__file__).resolve().parents[1]
 DAY = "2026-11-20"
 GENERATION = "e238eba66ce6187eac5c"
-ARCHIVE = ROOT.parent / "数据快照" / f"JobRadar-{DAY}.zip"
+ARCHIVE = ROOT / "data" / "snapshots" / f"JobRadar-{DAY}.zip"
 MANIFEST_SHA = "966b63bab64871d8f7ac9a04616ed27637257b5ff4351720522c9ea10f7b0f5d"
 TABLES = {
     "jobs.db": ["job", "company", "job_event", "source_run"],
