@@ -44,12 +44,12 @@ ssh -N -L 127.0.0.1:28055:127.0.0.1:8055 bigdata-master
 
 ## 数据快照
 
-项目采用 [JobRadar](https://github.com/lijiaqi-AI-Product-Manager/job_radar) 2026 年 11 月 20 日的招聘数据。查询版本为 `e238eba66ce6187eac5c-availability-v1`。
+项目采用 [JobRadar](https://github.com/lijiaqi-AI-Product-Manager/job_radar) 2026 年 11 月 20 日的招聘数据。网站使用的查询版本为 `e238eba66ce6187eac5c-availability-v1`。
 
-| 数据 | 随附位置 | 用途 |
+| 文件 | 内容 | 使用场景 |
 | --- | --- | --- |
-| 查询快照 | GitHub 和源码包中的 `snapshot/` | 直接运行网站，查询岗位、城市和招聘摘录，计算技能补足收益 |
-| 原始快照 | 本地源码包中的 `data/snapshots/JobRadar-2026-11-20.zip` | 在本机查看完整招聘正文，或从 SQLite 源表开始处理数据 |
+| `Job-Atlas-源码.zip` | 与 GitHub 仓库同版本的源码、运行文档和 `snapshot/` 查询快照 | 直接运行四个页面，查询岗位和招聘摘录，计算技能补足收益 |
+| `JobRadar-2026-11-20.zip` | 单独提供的原始 SQLite 数据集 | 查看完整招聘正文，或从源表开始清洗数据、训练模型 |
 
 ### 网站如何读取数据
 
@@ -57,15 +57,27 @@ ssh -N -L 127.0.0.1:28055:127.0.0.1:8055 bigdata-master
 
 岗位详情展示命中条件附近的短摘录和原招聘链接。查看完整正文时，按 [JobRadar 数据使用说明](https://github.com/lijiaqi-AI-Product-Manager/job_radar/blob/main/COMPLIANCE.md) 在本机导入原始快照。
 
-### 导入原始快照（可选）
+### 导入原始快照
 
-完成首次启动或执行 `start.py --prepare-only` 后，在项目根目录运行以下命令。本地源码包已包含默认路径下的 ZIP。使用 GitHub 版时，可将同一批次的原始 ZIP 放到该路径，或在命令末尾加上 `--archive "文件路径"`。
+此步骤可选。将原始 ZIP 放在项目目录旁，保留压缩格式。解压源码包或克隆仓库后，目录结构如下。
 
-```powershell
-.\.venv\Scripts\python.exe -X utf8 -m pipeline.import_snapshot run
+```text
+工作目录/
+├── JobRadar-2026-11-20.zip
+└── job-atlas/
+    ├── start.py
+    ├── snapshot/
+    └── pipeline/
 ```
 
-导入程序将六张源表写入 `data/raw/e238eba66ce6187eac5c/`，将 AI 相关原句写入 `data/screening/`。再次打开岗位详情时，接口会按代表记录 ID 从 `job_text` 读取岗位职责和任职要求。
+在 `job-atlas/` 中打开 PowerShell。若已启动过网站，可直接执行第二条命令。
+
+```powershell
+py -3.12 -X utf8 start.py --prepare-only
+.\.venv\Scripts\python.exe -X utf8 -m pipeline.import_snapshot run --archive "..\JobRadar-2026-11-20.zip"
+```
+
+数据集存放在其他目录时，将 `--archive` 后的路径替换为实际路径即可。导入程序将六张源表写入 `data/raw/e238eba66ce6187eac5c/`，将 AI 相关原句写入 `data/screening/`。再次打开岗位详情时，接口会按代表记录 ID 从 `job_text` 读取岗位职责和任职要求。
 
 ### 切换数据版本
 
@@ -77,7 +89,7 @@ $env:JOB_ATLAS_PUBLISHED = (Resolve-Path '.\snapshot').Path
 
 ## 集群作业
 
-需要重新清洗岗位、训练模型或挖掘技能组合时，先[导入原始快照](#导入原始快照可选)，再把项目源码和 `data/raw/` 复制到集群 master，保留目录结构。
+需要重新清洗岗位、训练模型或挖掘技能组合时，先[导入原始快照](#导入原始快照)，再把项目源码和 `data/raw/` 复制到集群 master，保留目录结构。
 
 ### 生成岗位表
 

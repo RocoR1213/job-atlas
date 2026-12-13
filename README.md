@@ -8,13 +8,15 @@ Job Atlas 帮助求职者比较不同城市的招聘需求，了解企业通常�
 
 ## 快速启动
 
-GitHub 仓库和源码包都内置了[查询快照](snapshot/)。在 Windows x64 上安装 Python 3.12，在项目根目录打开 PowerShell，运行以下命令。
+在 Windows x64 上安装 Python 3.12，解压 `Job-Atlas-源码.zip` 或克隆仓库。在包含 `start.py` 的目录打开 PowerShell，运行以下命令。
 
 ```powershell
 py -3.12 -X utf8 start.py
 ```
 
-首次运行需要联网安装依赖。启动后打开 [Job Atlas](http://127.0.0.1:28055/#market) 即可使用四个页面，无需下载岗位数据或连接集群。
+首次运行需要联网安装依赖。启动后打开 [Job Atlas](http://127.0.0.1:28055/#market) 即可使用四个页面。源码包与 GitHub 仓库均内置[查询快照](snapshot/)，无需连接集群或另行下载数据。
+
+原始数据集 `JobRadar-2026-11-20.zip` 单独提供。需要查看完整招聘正文或从源表开始处理数据时，请按[导入原始快照](docs/running.md#导入原始快照)操作。
 
 [运行指南](docs/running.md) · [数据快照](docs/running.md#数据快照) · [集群作业](docs/running.md#集群作业)
 
